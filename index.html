@@ -225,11 +225,11 @@ button{font:inherit;color:inherit}
   :root{--fs:18px}
   .app[data-mode=play] .logo{top:12px;left:14px;width:132px}
   .sel{left:3%;right:3%;top:calc(12px + 132px*.334 + 14px);height:calc(36% - 72px)}
-  .log{left:2%;right:auto;width:68%;bottom:11%;height:50%;padding:20px 12px 20px 14px}
+  .log{left:2%;right:auto;width:68%;bottom:calc(2.2% + 44px);height:auto;top:38%;padding:14px 12px 20px 14px}
   .lg{font-size:18px}
   .lg .cite{font-size:13px}
   .lg .adv{font-size:15px;padding:7px 10px}
-  .cp{left:3%;bottom:6.2%}
+  .cp{left:3%;bottom:2.2%}
   .lg .vd{font-size:12px}
   .man{right:-4%}
   .sel{height:auto;max-height:calc(34% - 60px)}
@@ -724,11 +724,20 @@ let epoch=0;
 const wait=async ms=>{const e=epoch;await new Promise(r=>setTimeout(r,reduce?Math.min(ms,30):ms));if(e!==epoch)await new Promise(()=>{})};
 let busy=false;const HIST=[];
 function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
-function logEnd(){log.scrollTop=log.scrollHeight}
+let anchor=null;
+/* 跟到底，但不會捲過這一輪提問的頂端：長回答從頭開始讀，不用往上滑 */
+function logEnd(){const max=log.scrollHeight-log.clientHeight;log.scrollTop=anchor?Math.min(max,Math.max(0,anchor.offsetTop-12)):max}
+const portraitMQ=matchMedia("(max-aspect-ratio:1/1)");
+function placeLog(){
+  if(!portraitMQ.matches){log.style.top="";return}
+  const ap=log.offsetParent.getBoundingClientRect();
+  log.style.top=Math.max(0,document.querySelector(".sel").getBoundingClientRect().bottom-ap.top+4)+"px";
+}
+addEventListener("resize",placeLog);
 function citeHtml(cs){return (cs||[]).map(c=>'<div class="cite"><b>'+esc(c[0])+'</b>'+esc(c[1])+'</div>').join("")}
-function logMe(t){const d=document.createElement("div");d.className="lg me";d.textContent=t;log.appendChild(d);logEnd()}
-function logSys(t,cs){const d=document.createElement("div");d.className="lg sys";d.innerHTML=esc(t)+citeHtml(cs);log.appendChild(d);logEnd()}
-function logNote(t){const d=document.createElement("div");d.className="note";d.textContent=t;log.appendChild(d);logEnd()}
+function logMe(t){const d=document.createElement("div");d.className="lg me";d.textContent=t;log.appendChild(d);anchor=d;logEnd()}
+function logSys(t,cs){const d=document.createElement("div");d.className="lg sys";d.innerHTML=esc(t)+citeHtml(cs);log.appendChild(d);anchor=d;logEnd()}
+function logNote(t){const d=document.createElement("div");d.className="note";d.textContent=t;log.appendChild(d);anchor=null;logEnd()}
 async function type(el,text,speed,tick){
   el.innerHTML="";
   if(reduce){el.textContent=text;return}
@@ -762,7 +771,7 @@ async function goHome(){
   app.dataset.mode="intro";
   introLine.innerHTML="";introOpts.innerHTML="";
   await wait(700);
-  log.innerHTML="";scroll.innerHTML="";q.innerHTML="";HIST.length=0;
+  log.innerHTML="";anchor=null;scroll.innerHTML="";q.innerHTML="";HIST.length=0;
   intro(INTRO);
 }
 $("logo").addEventListener("click",goHome);
@@ -770,7 +779,7 @@ $("logo").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.prev
 async function startPlay(){
   busy=true;introOpts.innerHTML="";
   app.dataset.mode="play";
-  log.innerHTML="";HIST.length=0;
+  log.innerHTML="";anchor=null;HIST.length=0;
   await wait(900);logMe("他們要我…");await wait(1200);
   ask("root");
 }
@@ -787,9 +796,9 @@ async function ask(key){
     if(busy)return;
     b.remove();wrap.classList.add("dense");
     rest.forEach((r,i)=>wrap.appendChild(mkBtn(r,i,choose)));
-    scroll.scrollTop=0;
+    scroll.scrollTop=0;placeLog();
   });
-  scroll.scrollTop=0;
+  scroll.scrollTop=0;placeLog();
   busy=false;
 }
 async function choose(o){
