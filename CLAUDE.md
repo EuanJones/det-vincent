@@ -15,11 +15,12 @@
 - 結論只有三種：可以、不可以、視情況。
 - 資訊足夠就直接給建議，不足就往下問；每條路徑最後都要有「怎麼做」，可結合法條。
 - 判決只引用實際查到內容的；未逐條核對原文的條文，對外推廣前要找人核對。
-- 問答資料在 index.html 的 `TREE`：每個選項含 label、me、say、v（ok/no/maybe）、adv、cites、next。
+- 問答資料在 index.html 的 `TREE`：每個選項含 label、me、say、v（ok/no/maybe）、adv、cites、next。根目錄 A~E 直接顯示，帶 `more:true` 的選項收在「還有別的…」裡，點開在同一畫面展開。
+- 近期修正（請假規則事假/婚假/全勤獎金）與憑記憶寫的條文清單，見專案文件「專案背景.md」，對外推廣前先核對。
 
 ## 圖像與 prompt
 - 圖由使用者在 Magnific 生成後提供；原圖在 `source/raw/`，處理腳本在 `source/scripts/`，燈光基礎資料在 `source/data/`。
-- 手機版圖層網格 576×1028，電腦版 384×216（放大倍數見 index.html 的 setVariant）。
+- 像素格：人物 1 格 = K，背景 1 格 = K/2（背景密度是人物 2 倍）。背景圖網格電腦版 768×432、手機版 288×514；窗光座標以背景格為準（windows.json、windows_p.json）。重繪流程見 source/scripts/repixel.py。
 - prompt 避免 rain、mist（會出現不要的雨），避免 torn、wind、hanging pouch、可見光源（會讓雲變形或出現太陽）。
 
 ## 工作方式
