@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Det. Vincent</title>
+<meta name="claude:search" content="Det. Vincent：以台灣勞基法為題的像素風互動問答遊戲。開場是大標題與一句提問，之後在手機或電腦的全螢幕畫面裡，上方選擇問題，偵探左邊是對答紀錄。背景是多層像素高樓的雷雨夜，有霧、雨、閃電與閃爍的窗光。風格沉穩低調，類似黑色電影。目前文案為示意。">
+<style>
+@font-face{font-family:"Cubic 11";src:url(assets/Cubic_11.woff) format("woff");font-weight:400;font-style:normal;font-display:swap}
+:root{
+  --k:5;
+  --bg:#06080c; --panel:rgba(6,8,12,.78); --line:rgba(160,175,200,.14);
+  --text:#b9c0cb; --dim:#7b8594; --accent:#a58f63; --accent-dim:rgba(165,143,99,.35);
+  --serif:"Cubic 11","PingFang TC","Microsoft JhengHei",sans-serif; --sans:"Cubic 11","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-weight:400;font-size:24px;font-synthesis:none;-webkit-font-smoothing:none;text-rendering:optimizeSpeed;overflow:hidden}
+button{font:inherit;color:inherit}
+.px{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.scene{position:fixed;left:0;right:0;top:0;bottom:0;overflow:hidden;background:#060a10}
+.scene.gap .box{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%)}
+.box{position:absolute;left:50%;bottom:0;width:calc(var(--k)*var(--bw,384)*1px);height:calc(var(--k)*var(--bh,216)*1px);transform:translateX(-50%);overflow:hidden;isolation:isolate}
+.box>*{position:absolute;left:0;top:0;width:100%;height:100%}
+.box img,.box canvas{display:block}
+.lay{transition:filter .06s}
+.lay>img{filter:brightness(var(--b,1)) saturate(var(--sat,1))}
+.lay img,.lay canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.far{transform:translateY(calc(var(--k)*var(--lift,60)*-1px))}
+.midfar{transform:translateY(calc(var(--k)*var(--liftmf,0)*-1px))}
+.mid{transform:translateY(calc(var(--k)*var(--liftm,0)*-1px))}
+.near{transform:translateY(calc(var(--k)*var(--liftn,0)*-1px))}
+.hz{display:none;pointer-events:none;background:linear-gradient(to top,rgba(36,78,92,calc(var(--h)*.5)) 0,rgba(36,78,92,var(--h)) 45%,rgba(36,78,92,calc(var(--h)*.6)) 62%,rgba(36,78,92,0) 78%)}
+.scene.por .hz{display:block}
+.farfill{position:absolute;left:0;top:calc(var(--k)*215px);width:100%;height:calc(var(--k)*66px);background:linear-gradient(#284d5d,#0c151b)}
+.glowA{mix-blend-mode:screen;filter:blur(calc(var(--k)*.9px)) brightness(1.1);opacity:.5}
+.glowB{mix-blend-mode:screen;filter:blur(calc(var(--k)*3.2px)) brightness(1.2);opacity:.32}
+.catc{pointer-events:none}
+.cateye{filter:drop-shadow(0 0 calc(var(--k)*1.2px) #d4e84a)}
+.skyimg{transition:filter .06s;filter:brightness(1.5) contrast(1.15)}
+.fog{overflow:hidden;mix-blend-mode:screen;pointer-events:none}
+.fog .fr{position:absolute;left:0;top:0;height:100%;width:calc(var(--k)*var(--bw,384)*4px);display:flex;animation:drift 260s linear infinite}
+.fog .fr img{width:calc(var(--k)*var(--bw,384)*1px);height:100%;flex:none}
+.fog .fr img:nth-child(even){transform:scaleX(-1)}
+.fog.f2 .fr{animation-duration:190s;animation-direction:reverse}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(calc(var(--k)*var(--bw,384)*-2px))}}
+.flv{background:#a9c2ea;opacity:0;transition:opacity .05s;pointer-events:none}
+.scene.flash .flv{opacity:var(--a)}
+.skybg{position:absolute;inset:0;display:none;background:#060a10 var(--skyurl,url(assets/sky.png)) center top/auto calc(var(--k2,4)*var(--bh,216)*1px) no-repeat;image-rendering:pixelated}
+.skybg::after{content:"";position:absolute;inset:0;background:#a9c2ea;opacity:0;transition:opacity .05s}
+.scene.flash .skybg::after{opacity:.34}
+.scene.gap .skybg,.scene.por .skybg{display:block}
+.scene.por .farfill{display:none}
+.scene.por .skybg{filter:contrast(1.1) brightness(.92)}
+.scene.por .vig{opacity:.55}
+.scene.gap .skyimg,.scene.gap .box>.flv:first-of-type,.scene.por .skyimg,.scene.por .box>.flv:first-of-type{opacity:0!important}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 68% 50%,transparent 32%,rgba(0,0,0,.72) 100%)}
+</style>
+<div class="scene" id="scene" aria-hidden="true">
+  <div class="skybg"></div>
+  <div class="box" id="box">
+    <img class="px skyimg" src="assets/sky.png" data-a="sky" alt="">
+    <div class="flv" style="--a:.34"></div>
+    <canvas class="px" id="bolt" width="384" height="216"></canvas>
+
+    <div class="lay far" id="far" style="--b:var(--bf,.5)">
+      <div class="farfill"></div>
+      <img class="px" src="assets/far.png" data-a="far" alt="">
+      <canvas class="px" width="384" height="216" data-l="far" data-r="main"></canvas>
+      <canvas class="px glowA" width="384" height="216" data-l="far" data-r="glowA"></canvas>
+      <canvas class="px glowB" width="384" height="216" data-l="far" data-r="glowB"></canvas>
+    </div>
+
+    <div class="hz" style="--h:.12"></div>
+    <div class="flv" style="--a:.2"></div>
+    <div class="fog f1" style="opacity:.3"><div class="fr"><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""></div></div>
+
+    <div class="lay midfar" id="midfar" style="--b:var(--bmf,.48)">
+      <img class="px" src="assets/midfar.png" data-a="midfar" alt="">
+      <canvas class="px" id="neonMain" width="384" height="216"></canvas>
+      <canvas class="px" width="384" height="216" data-l="midfar" data-r="main"></canvas>
+      <canvas class="px glowA" width="384" height="216" data-l="midfar" data-r="glowA"></canvas>
+      <canvas class="px glowB" width="384" height="216" data-l="midfar" data-r="glowB"></canvas>
+      <canvas class="px glowA" id="neonA" width="384" height="216"></canvas>
+      <canvas class="px glowB" id="neonB" width="384" height="216" style="opacity:.8"></canvas>
+    </div>
+
+    <div class="hz" style="--h:.14"></div>
+    <div class="flv" style="--a:.14"></div>
+    <div class="lay mid" id="mid" style="--b:var(--bm,.52)">
+      <img class="px" src="assets/mid.png" data-a="mid" alt="">
+      <canvas class="px" width="384" height="216" data-l="mid" data-r="main"></canvas>
+      <canvas class="px glowA" width="384" height="216" data-l="mid" data-r="glowA"></canvas>
+      <canvas class="px glowB" width="384" height="216" data-l="mid" data-r="glowB"></canvas>
+    </div>
+
+    <div class="hz" style="--h:.07"></div>
+    <div class="flv" style="--a:.1"></div>
+    <div class="lay near" id="near" style="--b:var(--bn,.58)">
+      <img class="px" src="assets/near.png" data-a="near" alt="">
+      <canvas class="px" width="384" height="216" data-l="near" data-r="main"></canvas>
+      <canvas class="px glowA" width="384" height="216" data-l="near" data-r="glowA"></canvas>
+      <canvas class="px glowB" width="384" height="216" data-l="near" data-r="glowB"></canvas>
+    </div>
+    <canvas class="px catc" id="catBody" width="384" height="216"></canvas>
+    <canvas class="px catc cateye" id="catEye" width="384" height="216"></canvas>
+
+    <div class="fog f2" style="opacity:.28"><div class="fr" style="top:8%"><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""></div></div>
+    <canvas class="px" id="rainBack" width="384" height="216" style="opacity:.8"></canvas>
+    <div class="flv" style="--a:.06"></div>
+  </div>
+  <div class="vig"></div>
+</div>
+
+<style>
+:root{--fs:24px;--ink:#e3d3bb;--ink2:#bba68c;--dim2:#8f7d68;--accent2:#c9a97c;--panel:rgba(30,19,12,.68);--panel-hi:rgba(66,43,28,.72);--row:rgba(52,34,22,.58)}
+.app{position:fixed;left:0;right:0;top:0;bottom:0;z-index:2;overflow:hidden}
+/* ---------- retro pixel scrollbar ---------- */
+.pxs{scrollbar-width:auto;scrollbar-color:#8a6a4a #1d130c}
+.pxs::-webkit-scrollbar{width:14px;height:14px}
+.pxs::-webkit-scrollbar-track{background-color:#1d130c;background-image:linear-gradient(45deg,#2a1b12 25%,transparent 25%,transparent 75%,#2a1b12 75%),linear-gradient(45deg,#2a1b12 25%,transparent 25%,transparent 75%,#2a1b12 75%);background-size:4px 4px;background-position:0 0,2px 2px;box-shadow:inset 2px 0 0 #0f0905}
+.pxs::-webkit-scrollbar-thumb{background:#8a6a4a;box-shadow:inset 2px 2px 0 #b99a72,inset -2px -2px 0 #5a4129,0 0 0 2px #1d130c;border:2px solid #1d130c;border-radius:0}
+.pxs::-webkit-scrollbar-thumb:hover{background:#a07d57}
+.pxs::-webkit-scrollbar-button:single-button{display:block;height:14px;width:14px;background-color:#2a1b12;background-repeat:no-repeat;background-position:center;box-shadow:inset 2px 2px 0 #4a3322,inset -2px -2px 0 #120a06}
+.pxs::-webkit-scrollbar-button:single-button:vertical:decrement{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%23c9a97c' d='M5 3h2v1H5zM4 4h4v1H4zM3 5h6v1H3zM2 6h8v1H2z'/%3E%3C/svg%3E")}
+.pxs::-webkit-scrollbar-button:single-button:vertical:increment{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%23c9a97c' d='M2 5h8v1H2zM3 6h6v1H3zM4 7h4v1H4zM5 8h2v1H5z'/%3E%3C/svg%3E")}
+.pxs::-webkit-scrollbar-corner{background:#1d130c}
+/* ---------- logo ---------- */
+.logo{position:absolute;z-index:7;height:auto;pointer-events:none;filter:drop-shadow(0 4px 14px rgba(0,0,0,.7));transition:top .9s cubic-bezier(.65,0,.25,1),left .9s cubic-bezier(.65,0,.25,1),width .9s cubic-bezier(.65,0,.25,1),transform .9s cubic-bezier(.65,0,.25,1)}
+.app[data-mode=intro] .logo{top:8vh;left:50%;width:min(86vw,640px);transform:translateX(-50%)}
+.app[data-mode=play] .logo{top:22px;left:32px;width:220px;transform:none;pointer-events:auto;cursor:pointer}
+.app[data-mode=play] .logo:hover{filter:drop-shadow(0 4px 14px rgba(0,0,0,.7)) brightness(1.15)}
+/* ---------- intro ---------- */
+.intro{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(8vh + min(86vw,640px)*.334 + 30px);width:min(86vw,560px);text-align:center;transition:opacity .5s}
+.app[data-mode=play] .intro{opacity:0;pointer-events:none}
+.line{font:400 var(--fs)/1.7 var(--serif);color:var(--ink);letter-spacing:.04em;min-height:3.4em;text-shadow:0 2px 12px #000}
+.line .cur,.q .cur,.lg .cur{display:inline-block;width:2px;height:1em;margin-left:2px;background:var(--accent2);vertical-align:-.12em;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.intro .opts{margin-top:14px}
+/* ---------- selection zone: Vincent's one-liner + options ---------- */
+.sel{position:absolute;z-index:6;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .6s .55s;left:300px;right:calc(var(--k)*68px + 7%);top:3%;height:40%}
+.app[data-mode=play] .sel,.app[data-mode=play] .log{opacity:1;pointer-events:auto}
+.q{font:400 var(--fs)/1.6 var(--serif);color:var(--ink);padding:2px 4px 12px;min-height:2em;text-shadow:0 2px 10px #000;letter-spacing:.03em}
+.scroll{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding-right:4px}
+.typing{display:inline-flex;gap:5px;padding:6px 0}
+.typing i{width:5px;height:5px;background:var(--dim2);animation:dot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+@keyframes dot{0%,60%,100%{opacity:.25}30%{opacity:1}}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.opts{display:flex;flex-direction:column;gap:9px}
+.scroll .opts{flex:none}
+.opt{display:flex;gap:12px;align-items:baseline;text-align:left;padding:12px 16px;background:var(--row);border:0;border-left:3px solid transparent;border-radius:0;cursor:pointer;font-size:var(--fs);line-height:1.45;color:var(--ink2);opacity:0;transform:translateY(6px);animation:in .5s ease forwards;transition:background .2s,color .2s,border-color .2s;width:100%}
+.opt span{font:400 12px var(--sans);letter-spacing:.15em;color:var(--accent2);min-width:1.4em}
+.opt:hover,.opt:focus-visible{border-left-color:var(--accent2);color:#f2e6d2;background:var(--panel-hi);outline:none}
+.intro .opts{flex-direction:column;align-items:center;gap:10px;width:100%}
+.intro .opt{width:100%;justify-content:center;text-align:center}
+.intro .opt.sub{width:auto;background:none;border:0;padding:6px 14px;font-size:calc(var(--fs)*.72);color:var(--dim2);letter-spacing:.12em}
+.intro .opt.sub:hover,.intro .opt.sub:focus-visible{background:none;color:var(--ink);border-left-color:transparent}
+/* ---------- log: the full conversation, bottom-left ---------- */
+.log{position:absolute;z-index:6;left:300px;right:calc(var(--k)*68px + 7%);bottom:3%;height:52%;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:22px 18px 22px 20px;background:none;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:opacity .6s .75s;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%)}
+.lg{font-size:24px;line-height:1.6;animation:in .5s ease both}
+.lg.me{align-self:flex-end;max-width:90%;padding:2px 12px 2px 0;color:#c9b08e;border-right:3px solid rgba(201,169,124,.55);text-align:right}
+.lg.sys{color:var(--ink)}
+.lg .cite{margin-top:8px;padding:6px 10px;border-left:3px solid rgba(201,169,124,.45);font-size:18px;line-height:1.55;color:var(--ink2)}
+.lg .cite b{display:block;font-weight:400;font-size:12px;letter-spacing:.2em;color:var(--accent2);margin-bottom:2px}
+.lg .vd{display:inline-block;margin:0 0 8px;padding:2px 10px 3px;font-size:14px;letter-spacing:.3em;border:2px solid;text-shadow:none;background:rgba(0,0,0,.55)}
+.lg .vd.ok{color:#9dbb8f;border-color:#9dbb8f}
+.lg .vd.no{color:#d4786a;border-color:#d4786a}
+.lg .vd.maybe{color:#dcb86e;border-color:#dcb86e}
+.lg .adv{margin-top:10px;padding:8px 12px;background:rgba(20,12,6,.62);border:1px solid rgba(201,169,124,.4);font-size:19px;line-height:1.6;color:var(--ink);animation:in .5s ease both}
+.lg .adv b{display:block;font-weight:400;font-size:12px;letter-spacing:.3em;color:var(--accent2);margin-bottom:4px}
+.lg .adv ol{margin:0;padding-left:1.4em}
+.lg .adv li{margin:3px 0}
+.disc{position:absolute;z-index:9;right:12px;bottom:8px;background:none;border:0;padding:4px 6px;font:400 12px var(--sans);letter-spacing:.12em;color:rgba(230,215,190,.6);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-shadow:0 1px 2px #000,0 0 6px #000}
+.disc:hover,.disc:focus-visible{color:#f2e6d2;outline:none}
+.dlg{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px}
+.dlg.on{display:flex}
+.dlg .box2{width:min(560px,100%);max-height:84vh;overflow-y:auto;background:#1a120b;border:2px solid rgba(201,169,124,.55);padding:22px 24px 20px;color:var(--ink);font-size:16px;line-height:1.75;box-shadow:0 0 0 4px rgba(0,0,0,.5)}
+.dlg h2{margin:0 0 10px;font-weight:400;font-size:20px;letter-spacing:.25em;color:var(--accent2)}
+.dlg p{margin:0 0 10px;color:var(--ink2)}
+.dlg ol{margin:0 0 12px;padding-left:1.4em;color:var(--ink2)}
+.dlg li{margin:4px 0}
+.dlg .x{display:block;margin:14px 0 0 auto;padding:8px 22px;background:var(--row);border:0;border-left:3px solid var(--accent2);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.dlg .x:hover,.dlg .x:focus-visible{background:var(--panel-hi);outline:none}
+.cp{position:absolute;z-index:9;display:none;left:256px;bottom:3%;width:34px;height:34px;padding:0;align-items:center;justify-content:center;background:rgba(20,12,6,.7);border:1px solid rgba(201,169,124,.5);color:var(--accent2);cursor:pointer}
+.app[data-mode=play] .cp{display:flex}
+.cp:hover,.cp:focus-visible{background:var(--panel-hi);color:#f2e6d2;outline:none}
+.cp svg{width:18px;height:18px;shape-rendering:crispEdges}
+.rec{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;background:#14100c;color:#e8e0d4;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-user-select:text;user-select:text}
+.rec.on{display:flex}
+.rec .bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #3a2f24;flex:none}
+.rec .bar h2{margin:0;font-size:16px;font-weight:600;flex:1;letter-spacing:.05em}
+.rec .bar button{font:inherit;font-size:14px;padding:7px 12px;background:#2a2118;border:1px solid #4a3c2c;color:#e8e0d4;cursor:pointer;border-radius:4px}
+.rec .bar .cl{width:38px;height:36px;padding:0;font-size:22px;line-height:1}
+.rec .body{flex:1;overflow-y:auto;padding:16px;max-width:760px;width:100%;margin:0 auto;box-sizing:border-box;font-size:16px;line-height:1.75}
+.rec .it{padding:0 0 18px;margin:0 0 18px;border-bottom:1px solid #2e251b}
+.rec .it p{margin:0 0 8px}
+.rec .it .l{display:inline-block;min-width:3.2em;color:#c9a97c;font-weight:600;margin-right:6px}
+.rec .it ol,.rec .it ul{margin:4px 0 8px;padding-left:1.5em}
+.rec .it li{margin:3px 0}
+.rec .vv{display:inline-block;padding:0 8px;border:1px solid;font-weight:600;font-size:14px;border-radius:3px}
+.rec .vv.ok{color:#9dbb8f}.rec .vv.no{color:#e08a7c}.rec .vv.maybe{color:#dcb86e}
+.rec .empty{color:#9a8f80}
+.note{font-size:12px;color:var(--dim2);text-align:center;letter-spacing:.06em}
+/* ---------- detective ---------- */
+.man{position:absolute;z-index:3;right:4%;bottom:0;width:calc(var(--k)*68px);height:calc(var(--k)*136px)}
+.man canvas{position:absolute;left:0;top:0;display:block;width:100%;height:100%;image-rendering:pixelated}
+.man #smokeC{image-rendering:auto;filter:blur(calc(var(--k)*1.1px));opacity:.9}
+.man #manC{transition:filter .05s}
+.scene.flash ~ .app .man #manC{filter:brightness(1.45)}
+.man{--e:.3;--ey:0}
+.ember{position:absolute;left:calc(var(--k)*15.5px);top:calc(var(--k)*36.5px);width:calc(var(--k)*16px);height:calc(var(--k)*16px);transform:translate(-50%,calc(-50% + var(--ey)*var(--k)*1px)) scale(calc(.75 + .55*var(--e)));opacity:calc(.2 + .8*var(--e));border-radius:50%;background:radial-gradient(circle,rgba(255,140,50,.65),rgba(255,110,30,.16) 45%,transparent 70%);pointer-events:none}
+#rainFront{position:absolute;left:0;top:0;z-index:4;pointer-events:none;image-rendering:pixelated}
+@media (min-aspect-ratio:1/1){.scroll .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.scroll .opt[data-k=R]{grid-column:1/-1}.scroll .opt{padding:10px 14px}}
+/* ---------- portrait / phone ---------- */
+@media (max-aspect-ratio:1/1){
+  :root{--fs:18px}
+  .app[data-mode=play] .logo{top:12px;left:14px;width:132px}
+  .sel{left:3%;right:3%;top:calc(12px + 132px*.334 + 14px);height:calc(36% - 72px)}
+  .log{left:2%;right:auto;width:68%;bottom:11%;height:50%;padding:20px 12px 20px 14px}
+  .lg{font-size:18px}
+  .lg .cite{font-size:15px}
+  .lg .adv{font-size:15px;padding:7px 10px}
+  .cp{left:3%;bottom:6.2%}
+  .lg .vd{font-size:12px}
+  .man{right:-4%}
+  .sel{height:auto;max-height:calc(34% - 60px)}
+  .opts{flex-direction:row;flex-wrap:wrap;gap:8px}
+  .opt{flex:1 1 calc(50% - 4px);min-width:0;width:auto;flex-direction:row;align-items:baseline;gap:8px;padding:9px 10px;font-size:15px;line-height:1.4}
+  .opt[data-k=R]{flex-basis:100%;padding:6px 10px;font-size:13px}
+  .opt span{font-size:11px}
+  .intro .line{font-size:16px;line-height:1.7}
+}
+</style>
+<main class="app" id="app" data-mode="intro">
+  <img class="logo" id="logo" src="assets/logo.png" alt="Det. Vincent" role="button" tabindex="0">
+  <section class="intro" id="intro" aria-live="polite">
+    <p class="line" id="introLine"></p>
+    <div class="opts" id="introOpts"></div>
+  </section>
+  <section class="sel" id="sel" aria-label="提問與選項">
+    <p class="q" id="q"></p>
+    <div class="scroll pxs" id="scroll"></div>
+  </section>
+  <div class="man" id="man"><canvas id="smokeC" width="68" height="136"></canvas><canvas class="px" id="wispC" width="68" height="136"></canvas><canvas class="px" id="manC" width="68" height="136"></canvas><i class="ember"></i></div>
+  <canvas id="rainFront"></canvas>
+<button class="cp" id="cp" type="button" aria-label="檢視並複製對話" title="檢視並複製對話"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M4 0h8v8H4z" opacity=".55"/><path d="M0 4h8v8H0z"/><path d="M2 6h4v1H2zm0 2h4v1H2z" fill="#14100c"/></svg></button>
+  <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
+</main>
+
+<button class="disc" id="disc" type="button">免責聲明</button>
+<div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
+<h2 id="dlgT">免責聲明</h2>
+<p>「Det. Vincent」是以勞動基準法為主題的互動問答，提供一般性的法律資訊，目的在協助你初步了解自己的權益。</p>
+<ol>
+<li>內容不是法律意見，也不構成律師與委託人之間的任何關係。</li>
+<li>內容依據 2026 年 12 月前可查到的法規、勞動部解釋與公開判決整理。法規與函釋可能修正，請以主管機關公告為準。</li>
+<li>每個案件的事實、證據與契約約定不同，「可以／不可以／視情況」只是一般情形下的判斷，不保證與你的個案結果相同。</li>
+<li>所引用的判決為公開裁判，結果因個案而異，不代表你的案件會得到相同結論。</li>
+<li>使用本頁內容所生之任何決定與後果，由使用者自行負責，製作者不負任何責任。</li>
+<li>文森特是虛構角色。本頁不蒐集、不儲存你的任何輸入。</li>
+</ol>
+<p>遇到實際爭議，建議向勞工局（處）申訴或申請勞資爭議調解，撥打勞工諮詢申訴專線 1955，或洽法律扶助基金會、律師。</p>
+<button class="x" id="dlgX" type="button">關閉</button>
+</div></div>
+<script>
+/* ================= 問答內容：依勞基法條文、勞動部解釋與法院見解 ================= */
+const ROOT = "說吧，公司想要你做什麼？";
+const BACK = {k:"R", label:"回到最初的問題", me:null, next:"root"};
+const cL="法條", cF="函釋", cZ="案例", cT="提醒";
+const TREE = {
+  root:{ q:ROOT, opts:[
+    {label:"要降我的薪資", me:"公司要降我的薪水。", next:"A",
+     say:"薪水是契約的核心。怎麼降、降多少、你有沒有同意，答案差很多。先聽細節。"},
+    {label:"要調整我的工時", me:"公司要調整我的工作時間。", next:"B",
+     say:"工時有上限，加班有價格。先說是哪一種調法。"},
+    {label:"要我自願離職", me:"公司要我自願離職。", next:"C",
+     say:"簽下去，就變成你主動離開。資遣費、失業給付都可能跟著沒了。先別簽，把經過說給我聽。"},
+    {label:"要拿掉我的福利", me:"公司要拿掉我的福利。", next:"D",
+     say:"先分清楚：這是法律規定的、合約寫的，還是公司加碼的心意？三種的答案不一樣。"}
+  ]},
+
+  /* ───────── A 降薪 ───────── */
+  A:{ q:"公司是怎麼跟你說的？", opts:[
+    {label:"通知一下，下月起就降", me:"他們只是通知我，下個月起薪水就降。", v:"no",
+     say:"不可以。工資是勞雇雙方議定的，公司不能單方通知就改。你沒同意，這個降薪對你就不成立。",
+     adv:["不簽、不回「好」，也不要口頭答應。","用 Email 或訊息寫下：「本人不同意調降薪資，仍依原約定計薪。」留存截圖。","照舊薪資領不足的部分，仍可請求補發。","若公司持續少給，可向勞工局申訴或打 1955；少給工資也是你終止契約並請求資遣費的事由。"],
+     cites:[[cL,"勞基法第 21 條：工資由勞雇雙方議定。"],[cL,"勞基法第 14 條第 1 項第 5 款、第 4 項：雇主不依約給付報酬，勞工得不經預告終止契約，並準用第 17 條請求資遣費。"]],
+     next:"back"},
+    {label:"找我談，要我簽同意書", me:"他們找我談，要我簽同意降薪。", next:"A2",
+     say:"要你簽，就代表公司知道需要你同意。先看看降幅和理由。"},
+    {label:"已經降了，我也領了", me:"薪水已經被降了，我也領了幾個月。", next:"A3",
+     say:"已經發生的事要分開看。你當時有沒有表示過意見，會影響很大。"}
+  ]},
+  A2:{ q:"他是怎麼說這次降薪的？", opts:[
+    {label:"降完低於基本工資", me:"降完以後會低於基本工資。", v:"no",
+     say:"不可以。基本工資是底線，簽了也擋不住，低於基本工資的約定無效。",
+     adv:["確認現行基本工資：2026 年月薪 29,500 元、時薪 196 元。","按時計酬者用時薪對照；月薪者看正常工時內的月薪。","不要簽，並向勞工局申訴或打 1955。"],
+     cites:[[cL,"勞基法第 21 條第 1 項：工資由勞雇雙方議定，但不得低於基本工資。"]],
+     next:"back"},
+    {label:"說公司虧損，大家一起撐", me:"他們說公司虧損，要大家一起撐。", v:"maybe",
+     say:"視情況。公司可以來談，但要你同意才算數。虧損是談判的理由，不是單方降薪的許可證。",
+     adv:["要求書面載明：降幅、期間、什麼條件恢復、是否全體適用。","不同意就不簽；可回覆願意討論替代方案。","若是減班休息，需與勞工協商，並報主管機關備查，不能單方宣布。","同意前先算清楚：加班費、勞退提繳、資遣費都以工資為基準，降薪會連帶影響這些。"],
+     cites:[[cL,"勞基法第 21 條：工資須經議定，不得單方變更。"],[cF,"勞動部「減班休息」說明：須與勞工協商，並報當地主管機關備查。"]],
+     next:"back"},
+    {label:"改薪資結構：底薪降、獎金補", me:"他們要改薪資結構，底薪降低，用獎金補。", v:"maybe",
+     say:"視情況。名目可以改，但總額不能少，也不能讓你的法定保障縮水。",
+     adv:["把改前、改後逐項列出來比對，確認固定收入沒有變少。","問清楚：獎金是每月固定給，還是看績效、可能拿不到？","底薪是加班費、勞退提繳的計算基礎之一，底薪下降會影響到這些；全勤獎金、夜班津貼這類固定給付也屬工資。","結構一變就等於變更契約，沒同意就不簽。"],
+     cites:[[cL,"勞基法第 2 條第 3 款：工資包含獎金、津貼及其他任何名義之經常性給與。"],[cF,"勞動部：全勤獎金、夜班津貼等屬工資，計算加班費時應列入。"]],
+     next:"back"},
+    {label:"把我調職，薪水跟著降", me:"他們把我調職，薪水也跟著降。", v:"no",
+     say:"不可以。調職要符合法定原則，其中一條就是對薪資不能作不利變更。拿調職當降薪的包裝，站不住腳。",
+     adv:["要求公司以書面說明調職的經營上必要性。","明確表示：本人不同意調降薪資，原薪資應維持。","保留調動通知、新舊職務與薪資對照。","若無正當理由又被降薪，可依第 14 條第 1 項第 6 款終止契約並請求資遣費（須自知悉起 30 日內行使）。"],
+     cites:[[cL,"勞基法第 10 條之 1：調動須基於企業經營上必要、不得違反契約約定、對薪資及其他勞動條件不得作不利變更、須為勞工可勝任等。"],[cL,"勞基法第 14 條第 1 項第 6 款、第 2 項：雇主違反勞動契約或勞工法令，致損害勞工權益之虞時，勞工得終止契約，並應於知悉後 30 日內為之。"]],
+     next:"back"}
+  ]},
+  A3:{ q:"當時你有表示過意見嗎？", opts:[
+    {label:"有，我有提出異議", me:"有，我當時有提出異議。", v:"no",
+     say:"不可以。你有異議，公司就不能說你同意。差額仍然可以請求。",
+     adv:["把當時的異議（訊息、Email、錄音）整理成時間表。","再補一封書面，請求補發短少的工資。","公司不理，向勞工局申請勞資爭議調解，或打 1955 諮詢。"],
+     cites:[[cL,"勞基法第 21 條、第 22 條：工資由雙方議定，並應全額直接給付勞工。"],[cT,"自己參與的對話，錄音通常不違法；但請諮詢專業後再使用。"]],
+     next:"back"},
+    {label:"沒有，我一直沒說", me:"沒有，我當時一直沒說什麼。", v:"maybe",
+     say:"視情況。沉默又照領，在爭議時有可能被解讀為默示同意，但你現在補救還來得及，越早越好。",
+     adv:["今天就寄一封書面：「本人從未同意降薪，請補發差額。」","整理薪資單，算出每月短少多少。","向勞工局申請調解，或打 1955 評估處境。","之後的薪資單別再沉默，每次都要留下異議紀錄。"],
+     cites:[[cL,"勞基法第 21 條：降薪須經雙方議定。"],[cT,"默示同意與否取決於個案情形，沒有一律的答案。"]],
+     next:"back"}
+  ]},
+
+  /* ───────── B 調整工時 ───────── */
+  B:{ q:"公司想怎麼動你的工時？", opts:[
+    {label:"要我常常加班", me:"公司要我常常加班。", next:"B1",
+     say:"加班可以，但有同意、有上限、有加班費。先看看錢的部分。"},
+    {label:"要我輪班、換班別", me:"公司要我輪班、換班別。", next:"B2",
+     say:"輪班不是不行，但換班之間要讓人休息夠。"},
+    {label:"要我假日來上班", me:"公司要我假日來上班。", next:"B3",
+     say:"休息日和例假日是兩回事，答案不同。"},
+    {label:"說要彈性、變形工時", me:"公司說要實施彈性、變形工時。", v:"maybe",
+     say:"視情況。這是特例，不是公司想用就能用的。",
+     adv:["問公司：是否屬勞動部指定可實施的行業？","有無經工會同意，或無工會時經勞資會議同意？","有無報請當地主管機關核備？三項缺一，就不成立。","不成立時，超過正常工時的部分一律以加班計算。"],
+     cites:[[cL,"勞基法第 30 條之 1：指定行業，經工會或勞資會議同意，並報主管機關核備，始得實施變形工時。"],[cL,"勞基法第 30 條：正常工時每日不得超過 8 小時，每週不得超過 40 小時。"]],
+     next:"back"}
+  ]},
+  B1:{ q:"加班有給加班費嗎？", opts:[
+    {label:"沒有，說這是責任制", me:"沒有，公司說我是責任制。", v:"maybe",
+     say:"視情況。責任制不是貼個名字就成立，有條件、有程序。",
+     adv:["確認你的職務是否在主管機關核定公告的適用範圍。","要求看書面約定書，以及送主管機關核備的證明。","兩樣缺一，就不能排除加班費規定。","同時開始記錄每天實際上下班時間，作為日後請求依據。"],
+     cites:[[cL,"勞基法第 84 條之 1：須為核定公告之工作者，並經書面約定、報請當地主管機關核備，才可另行約定工時、例假、休假。"]],
+     next:"back"},
+    {label:"說薪水已含加班費", me:"公司說我的薪水已經包含加班費。", v:"maybe",
+     say:"視情況。可以約定，但不能低於依法算出的金額；少的部分要補。",
+     adv:["要求載明：固定加班費的金額與包含的時數。","自己用平日每小時工資額，依前 2 小時、之後的倍率試算實際加班費。","試算結果高過固定金額，就是差額，可以請求補發。","沒寫明、沒說清楚「含加班費」，容易被認定仍須另給。"],
+     cites:[[cL,"勞基法第 24 條：平日延長工時，前 2 小時加給 1/3 以上，再延長加給 2/3 以上。"]],
+     next:"back"},
+    {label:"只給補休，不給錢", me:"公司只給我補休，不給加班費。", v:"no",
+     say:"不可以。補休要你自己願意、公司同意才行，公司不能片面規定只能補休。",
+     adv:["回覆公司：本人要求依法給付加班費，不接受單方指定補休。","若已經補休，記錄補休期限；到期沒休完，應折發工資。","向勞工局申訴，或打 1955 確認作法。"],
+     cites:[[cL,"勞基法第 32 條之 1：勞工有意願選擇補休並經雇主同意，才可補休。"],[cF,"勞動部：雇主不得片面要求勞工僅能換取補休。"]],
+     next:"back"},
+    {label:"有給，但好像算少了", me:"有給加班費，但我覺得算少了。", v:"no",
+     say:"少算的不可以。常見的少算方式都已被勞動部點名違規。",
+     adv:["確認是否只用底薪算？全勤獎金、夜班津貼等固定給付也要計入每小時工資。","確認未滿 1 小時是否被捨去？20 分鐘就是 20/60 小時，要照算。","確認倍數是否被簡化成 1.33、1.66？這樣一定會少算。","整理出差額，用書面請求補發；不處理就向勞工局申訴。"],
+     cites:[[cF,"勞動部「五大常見加班費違法態樣」：僅以本薪計算、未滿 1 小時不計、乘數 1.33/1.66 捨去、休息日加班費未依法給付等。"],[cL,"勞基法第 24 條。"]],
+     next:"back"},
+    {label:"沒打卡，也不讓我報加班", me:"公司沒有打卡，也不讓我報加班。", v:"maybe",
+     say:"視情況。留紀錄是雇主的義務，沒紀錄不代表你沒加班，但舉證要靠你自己準備。",
+     adv:["雇主有義務置備出勤紀錄並保存，你有權查詢；可先書面請求調閱。","自己每天留證據：下班前的訊息、Email、系統登入、門禁、行車與打卡 App。","整理成一張表：日期、上下班時間、工作內容。","證據備齊，再請求補發加班費，或向勞工局申請調解。"],
+     cites:[[cL,"勞基法第 30 條：雇主應置備勞工出勤紀錄，並保存一定期間；勞工得查詢。"],[cL,"勞基法第 24 條、第 32 條。"]],
+     next:"back"}
+  ]},
+  B2:{ q:"換班之間的休息有多久？", opts:[
+    {label:"不到 11 小時就要上班", me:"下班後不到 11 小時又要上班。", v:"no",
+     say:"原則上不可以。輪班更換班次時，至少要連續休息 11 小時。例外要有主管機關許可和工會同意。",
+     adv:["記下實際下班與隔天上班的時間，找出不足 11 小時的紀錄。","書面要求調整排班，載明法規依據。","公司不改，向勞工局申訴或打 1955。"],
+     cites:[[cL,"勞基法第 34 條：輪班更換班次時，至少應有連續 11 小時休息；特殊情形須經主管機關許可，且須經工會同意，並不得少於連續 8 小時。"]],
+     next:"back"},
+    {label:"改成固定晚班或換時段", me:"公司要把我改成固定晚班，或換上班時段。", v:"maybe",
+     say:"視情況。契約本來就約定要輪班、有彈性，公司可以排；若是你原本約定日班，就是變更契約，要你同意。",
+     adv:["翻出契約與工作規則，看工作時間怎麼寫。","沒有約定輪班，就是不利益變更，可書面表示不同意。","若同時被降薪、調職，改看降薪或調職的規定。","保留排班通知，確認有沒有違反休息 11 小時的規定。"],
+     cites:[[cL,"勞基法第 10 條之 1：調動不得違反契約約定，對勞動條件不得作不利變更。"],[cL,"勞基法第 34 條。"]],
+     next:"back"}
+  ]},
+  B3:{ q:"要你上的是哪一天？", opts:[
+    {label:"休息日（例如週六）", me:"要我週六休息日去上班。", v:"maybe",
+     say:"視情況。休息日可以出勤，但要你同意，也要依實際時數給加班費。",
+     adv:["確認是你同意後才去，不是被排班或被點名。","加班費依實際出勤時數計算：前 2 小時加給 1/3 以上，之後加給 2/3 以上。","想補休也可以，但要你自己選擇、公司同意。","出勤時間留紀錄，薪資單對照一次。"],
+     cites:[[cL,"勞基法第 36 條：每 7 日中應有 2 日休息，1 日為例假，1 日為休息日。"],[cL,"勞基法第 24 條第 2 項：休息日工作，工資依規定加給，並依實際出勤時數計算。"]],
+     next:"back"},
+    {label:"例假日（例如週日）", me:"要我週日例假日去上班。", v:"no",
+     say:"原則上不可以。例假日不是想排就排，只有天災、事變或突發事件等法定例外才可以。",
+     adv:["問公司依據：有無天災、事變或突發事件？沒有就是違法。","若因例外出勤，工資加倍發給，並要補假休息。","保留出勤紀錄與排班通知。","向勞工局檢舉或打 1955，違反可罰鍰。"],
+     cites:[[cL,"勞基法第 36 條：每 7 日中至少 1 日例假。"],[cL,"勞基法第 40 條：天災、事變或突發事件才得停止例假，並須補假。"],[cL,"勞基法第 79 條：違反規定得處罰鍰。"]],
+     next:"back"}
+  ]},
+
+  /* ───────── C 自願離職 ───────── */
+  C:{ q:"公司是怎麼開口的？", opts:[
+    {label:"說我表現不好，叫我自己走", me:"公司說我表現不好，叫我自己走。", next:"C1",
+     say:"表現不好不等於可以直接趕人。先看公司有沒有走過該走的程序。"},
+    {label:"說要裁員，給錢請我簽", me:"公司說要裁員，給一筆錢請我簽。", next:"C2",
+     say:"合意離職可以，但你至少該拿到法定的。先看金額。"},
+    {label:"已經簽了", me:"我已經簽了。", next:"C3",
+     say:"簽了不一定沒路，但路比較窄。先說當時的情況。"},
+    {label:"不給工作、冷凍、霸凌我", me:"公司不給我工作，或冷凍、霸凌，逼我自己辭。", v:"maybe",
+     say:"視情況。這是常見的逼退，法律上有路，但門檻要看清楚。",
+     adv:["蒐證：指派工作的訊息、被取消的職務、會議紀錄、對話錄音、就醫或諮詢紀錄。","書面要求公司改善，載明事實與日期。","向勞工局申訴或申請勞資爭議調解；涉及霸凌也可依職安法的申訴機制處理。","要走時，用書面終止契約，載明依勞基法第 14 條。第 6 款須在知悉後 30 日內行使。","終止後請求資遣費與非自願離職證明。"],
+     cites:[[cL,"勞基法第 14 條第 1 項第 2 款：雇主對勞工實施暴行或重大侮辱，勞工得終止契約。"],[cL,"勞基法第 14 條第 1 項第 6 款、第 2 項、第 4 項：違反契約或勞工法令；30 日內；準用第 17 條資遣費。"],[cZ,"最高法院 92 年度台上字第 1631 號：重大侮辱要看是否嚴重影響勞動契約繼續存在。"],[cZ,"臺中高分院 114 年度勞上字第 27 號：單純對工作態度的質疑、負面評價，難認屬重大侮辱。"]],
+     next:"back"},
+    {label:"說不簽就開除、沒資遣費", me:"公司說我不簽就開除，而且沒有資遣費。", v:"no",
+     say:"不可以。要解僱要有法定事由，沒有事由就不能直接開除，資遣費也不是公司說不給就不給。",
+     adv:["不簽。記下對方姓名、時間、地點，能錄音就錄音（你本人在場的對話）。","要求公司書面載明解僱的事由與依據。","若是資遣，要求依法預告，並給付資遣費；離職時要發服務證明。","向勞工局申訴或申請勞資爭議調解。"],
+     cites:[[cL,"勞基法第 11 條、第 12 條：資遣與懲戒解僱都須具備法定事由。"],[cL,"勞基法第 16 條、第 17 條：預告期間與資遣費。"],[cL,"勞基法第 19 條：契約終止時，勞工請求發給服務證明書，雇主不得拒絕。"]],
+     next:"back"}
+  ]},
+  C1:{ q:"公司給過你改善的機會嗎？", opts:[
+    {label:"沒有，突然就說", me:"沒有，他們突然就說要我走。", v:"no",
+     say:"不可以直接叫你走。要以「不能勝任」資遣，法院要求解僱是最後手段，要先給過改善、調整的機會。",
+     adv:["不簽。要求公司書面說明具體事由與評核依據。","整理你的績效資料、主管評語、工作成果。","公司若堅持，要求依法資遣：預告期間、資遣費、服務證明、非自願離職證明。","向勞工局申請調解，或打 1955。"],
+     cites:[[cL,"勞基法第 11 條第 5 款：勞工對所擔任之工作確不能勝任，雇主得預告終止契約。"],[cL,"勞基法第 16 條、第 17 條、第 19 條。"],[cT,"法院對「不能勝任」的審查很嚴，解僱須是最後手段；個案結果各異。"]],
+     next:"back"},
+    {label:"有，但很形式、不合理", me:"有，但是很形式，目標也不合理。", v:"maybe",
+     say:"視情況。改善計畫要合理、可達成才算數。形式走過場、目標訂得不可能，不一定站得住。",
+     adv:["保留改善計畫書、目標設定、評核紀錄。","整理：目標是否客觀、是否可達成、同事標準是否一致。","公司要資遣，仍要依法預告並給資遣費。","不接受就不簽「自願離職」，改要求資遣處理。"],
+     cites:[[cL,"勞基法第 11 條第 5 款、第 16 條、第 17 條。"],[cT,"個案認定差異大，建議找勞工局或法扶諮詢。"]],
+     next:"back"}
+  ]},
+  C2:{ q:"他們給的錢，比法定資遣費多嗎？", opts:[
+    {label:"比法定少，或根本沒有", me:"給的錢比法定資遣費少，甚至沒有。", v:"no",
+     say:"不可以拿比法定少的錢，就要你放棄資遣。資遣費是法定的，不是公司的恩惠。",
+     adv:["自己算：年資、平均工資、新舊制，用勞動部的資遣費試算。","新制每滿 1 年發給 1/2 個月平均工資，未滿 1 年按比例；舊制年資另計。","不簽。要求依法資遣並給付預告工資、資遣費。","公司不處理，向勞工局申請勞資爭議調解。"],
+     cites:[[cL,"勞基法第 11 條、第 16 條、第 17 條：資遣事由、預告期間、資遣費。"],[cL,"勞退條例第 12 條：適用新制者，資遣費按每滿 1 年發給 1/2 個月平均工資，並應於終止契約後 30 日內發給。"]],
+     next:"back"},
+    {label:"比法定多，我想談", me:"給的比法定多，我想談一談。", v:"ok",
+     say:"可以。合意終止是合法的，公司給得比法定多也沒問題。重點是你要有時間想清楚，條件要寫清楚。",
+     adv:["拿回去看，不要當場簽。要求合理的審閱時間。","條款要寫清楚：金額、付款日、最後上班日、未休特休折算、是否有競業禁止。","要求註明離職原因為公司因素（影響能否領失業給付）。","不要因為被限定「今天就要回覆」而倉促簽署。"],
+     cites:[[cL,"勞基法第 38 條第 4 項：契約終止時未休特休日數，應發給工資。"],[cZ,"臺灣高等法院 107 年度重勞上字第 16 號：雇主濫用經濟優勢，未給合理審閱期間而合意終止，可能被認定無效。"]],
+     next:"back"}
+  ]},
+  C3:{ q:"簽的時候，是什麼情況？", opts:[
+    {label:"被逼的，當場沒時間看", me:"我是被逼的，當場沒有時間看。", v:"maybe",
+     say:"視情況。有路，但不容易。法律上可以主張被脅迫而撤銷，只是多數案件舉證很吃力。",
+     adv:["盡快行動：撤銷的期限是知道被脅迫的情形終止後 1 年內。","寄存證信函，表示撤銷離職的意思表示，並載明當時情況。","蒐集證據：當時的訊息、錄音、你被要求在多短時間內決定、預擬好的離職書。","申請勞資爭議調解，或找法扶、律師評估。"],
+     cites:[[cL,"民法第 92 條：因被脅迫而為意思表示者，得撤銷之。第 93 條：應於脅迫終止後 1 年內為之。"],[cZ,"高雄高分院 92 年度勞上易字第 36 號：預擬的辭呈、短短一兩小時內被要求簽署，法院認定符合脅迫而撤銷。"],[cZ,"臺灣高等法院 113 年度勞上字第 61 號：重申脅迫需為「不法危害」並使人喪失意思自由；僅因自身考量不得已而同意，不算脅迫。"]],
+     next:"back"},
+    {label:"我自己想過才簽的", me:"我是自己想過才簽的。", v:"ok",
+     say:"通常有效。自己想過、自願簽署的離職，法院很少推翻。但你該拿的，一樣要拿。",
+     adv:["確認最後一個月薪水有沒有結清。","未休特休要折算成工資，自行離職也一樣。","要求開立服務證明書。","確認勞保、健保、勞退都有正確辦理退保與提繳。"],
+     cites:[[cL,"勞基法第 38 條第 4 項：契約終止時，未休特休日數均應結算工資。"],[cL,"勞基法第 19 條：服務證明書。"]],
+     next:"back"}
+  ]},
+
+  /* ───────── D 福利 ───────── */
+  D:{ q:"要拿掉的是哪一種？", opts:[
+    {label:"特休、勞保、勞退", me:"要拿掉的是特休、勞保或勞退這類法定的。", next:"D1",
+     say:"這是法律規定的，不是福利，公司沒有拿掉的權利。哪一項？"},
+    {label:"合約或規則寫明的", me:"要拿掉的是合約或工作規則裡寫明的福利。", v:"no",
+     say:"不可以單方取消。白紙黑字寫在契約或工作規則裡，取消就是變更勞動條件，要你同意。",
+     adv:["找出依據：契約、工作規則、公告、Email。","書面表示：本人不同意取消，請依約續行。","若是每月固定給付，它可能就是工資，取消等於降薪，改看降薪的處理。","向勞工局申訴，或打 1955 諮詢。"],
+     cites:[[cL,"勞基法第 70 條：工作規則須報主管機關核備並公開揭示。"],[cL,"勞基法施行細則第 10 條：非屬「經常性給與」的項目；不在其中的固定給付，多屬工資。"]],
+     next:"back"},
+    {label:"年終、三節、紅利", me:"要拿掉的是年終、三節或紅利。", next:"D2",
+     say:"這類屬加碼的獎勵，法律上不當作工資，但有沒有約定很關鍵。"},
+    {label:"全勤獎金、伙食津貼", me:"要拿掉的是全勤獎金或伙食津貼。", v:"no",
+     say:"不可以單方拿掉。每月固定給的全勤獎金、伙食津貼屬工資，拿掉就是降薪。",
+     adv:["對照薪資單：是否每月固定發放？","書面異議：本人不同意取消，請依原約定發給。","它們也算進加班費的每小時工資，被拿掉會連帶影響加班費。","追討已短少的部分，或向勞工局申請調解。"],
+     cites:[[cF,"勞動部：全勤獎金、夜班津貼等符合工資定義的給付，計算加班費時應列入。"],[cZ,"最高法院 106 年度台上字第 2679 號：按月固定發放的伙食津貼，屬勞工提供勞務所得之經常性給與，是工資。"]],
+     next:"back"},
+    {label:"團康、旅遊、生日禮金", me:"要拿掉的是團康、旅遊或禮金這類。", v:"ok",
+     say:"多半可以。純恩惠性的福利，法律不強制，公司可以調整。除非寫在契約或工作規則裡。",
+     adv:["先確認有沒有寫明在契約或工作規則。","若沒寫，公司調整是合法的。","要看是否對全體一致調整，而非只針對你。","若只針對你，另有其他法律問題，請記錄後諮詢。"],
+     cites:[[cL,"勞基法施行細則第 10 條：婚喪喜慶之賀禮、慰問金等，不屬經常性給與。"]],
+     next:"back"}
+  ]},
+  D1:{ q:"是哪一項被拿掉？", opts:[
+    {label:"特休不讓休、離職不折算", me:"特休不讓我休，離職也不折算。", v:"no",
+     say:"不可以。特休怎麼排要依勞工意願；年度結束或離職時沒休的，不論原因，都要折成工資。",
+     adv:["用勞動部特休試算系統算出你的日數。","書面請休，並留下紀錄。","公司拒絕，要求年度結束或離職時折發工資。","公司沒有每年書面通知你特休日數，也是違規。向勞工局申訴。"],
+     cites:[[cL,"勞基法第 38 條：特休日數依年資；期日排定按勞工意願；年度終結或契約終止未休日數，雇主應發給工資。"],[cL,"勞基法施行細則第 24 條第 3 項：雇主應於符合條件之日起 30 日內告知可休日數。"]],
+     next:"back"},
+    {label:"勞保、勞退沒投或提繳少", me:"公司沒有幫我投保，或勞退提繳比較少。", v:"no",
+     say:"不可以。勞退雇主要全額負擔，每月至少提繳工資的 6%，不能從你薪水扣。",
+     adv:["上勞保局網站查詢你的投保與勞退個人專戶紀錄。","確認提繳金額是否為薪水的 6% 以上，且沒有被從薪水扣。","發現短少，書面請公司補足，並向勞工局申訴。","勞退專戶的錢屬於你，離職也不會消失。"],
+     cites:[[cL,"勞退條例第 14 條：雇主每月提繳不得低於勞工月工資 6%。"],[cF,"勞動部：雇主應全額負擔，不得從工資扣繳，否則屬工資不完全給付，可向勞工局申訴。"]],
+     next:"back"}
+  ]},
+  D2:{ q:"這筆獎金有寫在合約或規則裡嗎？", opts:[
+    {label:"有寫發放條件", me:"有，合約或規則有寫發放條件。", v:"no",
+     say:"不可以。有約定就要依約，條件達成卻不發，就是違約。",
+     adv:["找出條文：發放時間、條件、計算方式。","確認自己達成條件的證據。","書面請求依約發放；不理就申請勞資爭議調解。"],
+     cites:[[cL,"勞基法施行細則第 10 條：年終獎金、紅利等原則上屬非經常性給與；但雙方有約定的，仍須依約。"]],
+     next:"back"},
+    {label:"沒寫，公司說今年不發", me:"沒有寫，公司說今年不發。", v:"maybe",
+     say:"視情況。原則上可以，這類獎金屬恩惠性、獎勵性，不是工資。但多年固定發、你有合理期待時，有可能被認為成了慣例。",
+     adv:["確認是否真的沒有任何書面約定，包含入職條件與公告。","回想過去幾年是否固定發，發了多少。","確認是對全體一致不發，還是只針對你。","判斷難，建議向勞工局或法扶諮詢。"],
+     cites:[[cL,"勞基法施行細則第 10 條第 1、2、3 款：紅利、年終獎金、三節節金不屬經常性給與。"],[cZ,"最高法院 100 年度台上字第 170 號：績效獎金屬獎勵、恩惠性給與，非屬工資。"]],
+     next:"back"}
+  ]},
+  back:{ q:"還要再問什麼嗎？", opts:[BACK]}
+};
+
+const INTRO={line:"雨很大。坐下吧，這裡的話，出不了這扇門。",opts:[{label:"他們要我…",go:"play"},{label:"你是…？",go:"who",sub:true}]};
+const WHO={line:"叫我文森特。我不問你是誰，只問你發生了什麼事。",opts:[{label:"他們要我…",go:"play"}]};
+
+/* ================= 對話邏輯 ================= */
+const $=id=>document.getElementById(id);
+const app=$("app"),introLine=$("introLine"),introOpts=$("introOpts"),q=$("q"),scroll=$("scroll"),log=$("log");
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let epoch=0;
+const wait=async ms=>{const e=epoch;await new Promise(r=>setTimeout(r,reduce?Math.min(ms,30):ms));if(e!==epoch)await new Promise(()=>{})};
+let busy=false;const HIST=[];
+function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+function logEnd(){log.scrollTop=log.scrollHeight}
+function citeHtml(cs){return (cs||[]).map(c=>'<div class="cite"><b>'+esc(c[0])+'</b>'+esc(c[1])+'</div>').join("")}
+function logMe(t){const d=document.createElement("div");d.className="lg me";d.textContent=t;log.appendChild(d);logEnd()}
+function logSys(t,cs){const d=document.createElement("div");d.className="lg sys";d.innerHTML=esc(t)+citeHtml(cs);log.appendChild(d);logEnd()}
+function logNote(t){const d=document.createElement("div");d.className="note";d.textContent=t;log.appendChild(d);logEnd()}
+async function type(el,text,speed,tick){
+  el.innerHTML="";
+  if(reduce){el.textContent=text;return}
+  const s=document.createElement("span"),c=document.createElement("span");c.className="cur";
+  el.append(s,c);
+  for(const ch of text){s.textContent+=ch;if(tick)tick();await wait("，。？！…".includes(ch)?170:(speed||42))}
+  c.remove();
+}
+function mkOpts(box,list,handler){
+  const wrap=document.createElement("div");wrap.className="opts";
+  list.forEach((o,i)=>{
+    const b=document.createElement("button");b.className="opt"+(o.sub?" sub":"");b.dataset.k=o.k||"";b.style.animationDelay=(i*110)+"ms";
+    b.innerHTML=(o.k?'<span>'+o.k+'</span>':'')+'<div>'+esc(o.label)+'</div>';
+    b.onclick=()=>handler(o);wrap.appendChild(b);
+  });
+  box.appendChild(wrap);return wrap;
+}
+/* 開場 */
+async function intro(node){
+  introOpts.innerHTML="";await type(introLine,node.line);
+  mkOpts(introOpts,node.opts,o=>{
+    if(busy)return;
+    if(o.go==="play")startPlay();else{busy=true;introOpts.innerHTML="";intro(WHO).then(()=>busy=false)}
+  });
+  busy=false;
+}
+async function goHome(){
+  if(app.dataset.mode!=="play")return;
+  epoch++;busy=true;
+  app.dataset.mode="intro";
+  introLine.innerHTML="";introOpts.innerHTML="";
+  await wait(700);
+  log.innerHTML="";scroll.innerHTML="";q.innerHTML="";HIST.length=0;
+  intro(INTRO);
+}
+$("logo").addEventListener("click",goHome);
+$("logo").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();goHome()}});
+async function startPlay(){
+  busy=true;introOpts.innerHTML="";
+  app.dataset.mode="play";
+  log.innerHTML="";HIST.length=0;
+  await wait(900);logMe("他們要我…");await wait(1200);
+  ask("root");
+}
+/* 問答：答案全文在左下對話，上方只有文森特的單句與選項 */
+async function ask(key){
+  const node=TREE[key];
+  node.opts.forEach((o,i)=>{if(!o.k)o.k="ABCDEF"[i]});
+  scroll.innerHTML="";
+  await type(q,node.q);
+  mkOpts(scroll,node.opts,choose);
+  scroll.scrollTop=0;
+  busy=false;
+}
+async function choose(o){
+  if(busy)return;busy=true;
+  scroll.innerHTML="";q.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
+  if(o.me===null){HIST.push({sep:1});logNote("— 回到最初 —");await wait(500);return ask(o.next)}
+  logMe(o.me);HIST.push(o);await wait(500);
+  const d=document.createElement("div");d.className="lg sys";
+  d.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';log.appendChild(d);logEnd();
+  await wait(1100);
+  d.innerHTML="";
+  if(o.v){const v=document.createElement("span");v.className="vd "+o.v;v.textContent={ok:"可以",no:"不可以",maybe:"視情況"}[o.v];d.appendChild(v)}
+  const t=document.createElement("div");d.appendChild(t);
+  await type(t,o.say,34,logEnd);
+  if(o.adv){await wait(350);const a=document.createElement("div");a.className="adv";a.innerHTML="<b>怎麼做</b><ol>"+o.adv.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ol>";d.appendChild(a);logEnd()}
+  const c=document.createElement("div");c.innerHTML=citeHtml(o.cites);d.appendChild(c);logEnd();
+  await wait(900);
+  ask(o.next);
+}
+
+/* ================= 像素比例：整數倍放大，格子才會對齊 ================= */
+let SW=384,SH=216,K=5,PORT=null,F=2;
+const mqP=matchMedia("(max-aspect-ratio:1/1)");
+function setVariant(p){
+  if(PORT===p)return;PORT=p;
+  SW=p?144:384;SH=p?257:216;F=p?4:2;
+  const r=document.documentElement.style,sfx=p?"_p":"";
+  r.setProperty("--bw",SW);r.setProperty("--bh",SH);r.setProperty("--lift",p?21:60);r.setProperty("--liftmf",p?5:0);r.setProperty("--liftm",p?-15:0);r.setProperty("--liftn",0);r.setProperty("--sat",p?.7:1);
+  r.setProperty("--skyurl","url(assets/"+(p?"sky_p.png":"sky.png")+")");
+  [["--bf",p?.62:.4],["--bmf",p?.48:.38],["--bm",p?.66:.42],["--bn",p?.62:.46]].forEach(v=>r.setProperty(v[0],v[1]));
+  document.querySelectorAll("img[data-a]").forEach(i=>{i.src="assets/"+i.dataset.a+sfx+".png"});
+  document.querySelectorAll("img[data-fog]").forEach(i=>{i.src="assets/fog"+sfx+".jpg"});
+  document.querySelectorAll(".box canvas").forEach(c=>{if(c.dataset.l){c.width=Math.round(SW*F);c.height=Math.round(SH*F)}else{c.width=SW;c.height=SH}});
+  $("scene").classList.toggle("por",p);
+  NEON=p?[]:NEON_L;nstate=NEON.map(n=>n.segs.map(()=>true));
+  initRain(rainBack,backDrops,.5,.3);
+  drawNeon();loadWindows();
+  if(window.__catPlace)window.__catPlace();
+}
+function fit(){
+  const s=$("scene"),cw=s.clientWidth,ch=s.clientHeight;
+  const portrait=mqP.matches;
+  setVariant(portrait);
+  K=portrait?Math.max(Math.ceil(cw/SW),Math.floor(ch/SH),2):Math.max(Math.ceil(cw/SW),Math.ceil(ch/SH),2);
+  document.documentElement.style.setProperty("--k",K);
+  document.documentElement.style.setProperty("--k2",Math.ceil(ch/SH));
+  s.classList.toggle("gap",K*SH<ch);
+  const ap=$("app"),rf=$("rainFront");
+  rf.width=Math.ceil(ap.clientWidth/K);rf.height=Math.ceil(ap.clientHeight/K);
+  rf.style.width=rf.width*K+"px";rf.style.height=rf.height*K+"px";
+  initRain(rf,frontDrops,.4,.3);
+  if(window.__catPlace)window.__catPlace();
+}
+let frontDrops=[],backDrops=[];
+
+/* ================= 窗光：獨立閃爍，帶光暈 ================= */
+const WIN={};  // layer -> [{c,p,on}]
+const CVS={};  // layer -> {main,glowA,glowB}
+document.querySelectorAll("canvas[data-l]").forEach(c=>{
+  (CVS[c.dataset.l]=CVS[c.dataset.l]||{})[c.dataset.r]=c.getContext("2d");
+});
+function drawLayer(name){
+  const set=CVS[name],wins=WIN[name];if(!set||!wins)return;
+  for(const k in set){set[k].clearRect(0,0,set[k].canvas.width,set[k].canvas.height)}
+  for(const w of wins){
+    if(!w.on)continue;
+    for(const k in set){set[k].fillStyle=w.c;for(const [x,y] of w.p)set[k].fillRect(x,y,1,1)}
+  }
+}
+const WINCACHE={};
+async function loadWindows(){
+  const key=PORT?"P":"L";
+  for(const n in WIN)delete WIN[n];
+  let j=WINCACHE[key];
+  if(!j){try{j=WINCACHE[key]=await (await fetch(key==="P"?"assets/windows_p.json":"assets/windows.json")).json()}catch(e){return}}
+  if(key!==(PORT?"P":"L"))return;
+  for(const n in j){WIN[n]=j[n].map(w=>({c:w.c,p:w.p,k:w.k,on:true}));drawLayer(n)}
+}
+async function initWindows(){
+  await loadWindows();
+  if(reduce)return;
+  /* 霓虹招牌：不穩定的閃爍 */
+  (function neonLoop(){
+    const list=[];
+    for(const n in WIN)for(const w of WIN[n])if(w.k==="n")list.push([n,w]);
+    if(list.length){
+      const it=list[Math.floor(Math.random()*list.length)],n=it[0],w=it[1];
+      if(w.on){
+        const seq=[[0,0],[70,1],[150,0],[220,1]];
+        if(Math.random()<.35)seq.push([380,0],[430,1],[520,0],[900+Math.random()*2500,1]);
+        seq.forEach(s=>setTimeout(()=>{w.on=!!s[1];drawLayer(n)},s[0]));
+      }
+    }
+    setTimeout(neonLoop,700+Math.random()*1800);
+  })();
+  setInterval(()=>{
+    const names=Object.keys(WIN);const n=names[Math.floor(Math.random()*names.length)];
+    const ws=WIN[n];if(!ws||!ws.length)return;
+    const w=ws[Math.floor(Math.random()*ws.length)];
+    if(w.on&&Math.random()<.22){
+      w.on=false;drawLayer(n);
+      setTimeout(()=>{w.on=true;drawLayer(n)},4000+Math.random()*16000);
+    }else if(w.on&&Math.random()<.08){
+      w.on=false;drawLayer(n);setTimeout(()=>{w.on=true;drawLayer(n)},90);
+      setTimeout(()=>{w.on=false;drawLayer(n)},200);setTimeout(()=>{w.on=true;drawLayer(n)},300);
+    }
+  },900);
+}
+
+/* ================= 偵探：呼吸、煙頭明滅、吐煙（整數像素，循環無縫） ================= */
+(function(){
+  const mc=$("manC").getContext("2d"),sc=$("smokeC").getContext("2d"),wc=$("wispC").getContext("2d"),man=$("man");
+  const src=new Image();src.src="assets/detective.png";
+  const T=5.4,W=68,H=136;
+  const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],B2=[0,2,3,1];
+  const sm=x=>x*x*(3-2*x);
+  const lerp=(a,b,t)=>Math.round(a+(b-a)*t);
+  const mix=(d,b,t)=>"rgb("+lerp(d[0],b[0],t)+","+lerp(d[1],b[1],t)+","+lerp(d[2],b[2],t)+")";
+  const EM=[[15,36,[150,70,12],[255,205,95]],[15,37,[130,52,14],[255,150,40]],[16,37,[70,6,6],[190,40,10]]];
+  const ramp=(y,a,b)=>y<=a?0:(y>=b?1:(y-a)/(b-a));
+  const g=y=>2.3*ramp(y,44,68)*(1-ramp(y,86,120));          // 垂直起伏：頭不動，胸肩上升
+  const gx=y=>1.7*ramp(y,54,70)*(1-ramp(y,92,112));         // 水平：胸口向前脹
+  let parts=[],lastEx=0,lastTip=0,ready=false;
+  src.onload=()=>{ready=true;frame(0)};
+  function breath(u){return u<.38?sm(u/.38):1-sm((u-.38)/.62)}
+  function spawn(t){
+    const lobes=[];const n=3+Math.floor(Math.random()*3);
+    for(let i=0;i<n;i++)lobes.push({ox:(Math.random()-.5)*3,oy:(Math.random()-.5)*2.4,k:.55+Math.random()*.55});
+    parts.push({x:21.5,y:36.5,vx:-(1.3+Math.random()*1.7),vy:-(1.6+Math.random()*1.6),t0:t,life:4+Math.random()*2,r1:6+Math.random()*4.5,amp:1+Math.random()*1.4,ph:Math.random()*6.28,a:.26+Math.random()*.1,lobes});
+  }
+  function frame(t){
+    const u=(t/T)%1,s=breath(u);
+    mc.clearRect(0,0,W,H);
+    for(let y=0;y<H;y++){
+      const dy=Math.round(-s*g(y)),dx=Math.round(-s*gx(y));
+      let sy=y-dy;if(sy<0)sy=0;if(sy>H-1)sy=H-1;
+      mc.drawImage(src,0,sy,W,1,dx,y,W,1);
+    }
+    // 嘴巴：吐氣時微張
+    const open=u>.40&&u<.78;
+    if(open){
+      mc.fillStyle="#0b0407";mc.fillRect(24,35,3,1);mc.fillRect(25,36,1,1);
+      mc.fillStyle="#4a281c";mc.fillRect(25,37,1,1);
+    }
+    // 煙頭
+    const L=.3+.7*s;
+    EM.forEach(e=>{mc.fillStyle=mix(e[2],e[3],L);mc.fillRect(e[0],e[1],1,1)});
+    man.style.setProperty("--e",L.toFixed(2));man.style.setProperty("--ey",0);
+    // 煙
+    if(open&&t-lastEx>.14){spawn(t);lastEx=t}
+    sc.clearRect(0,0,W,H);
+    parts=parts.filter(p=>t-p.t0<p.life);
+    for(const p of parts){
+      const dt=t-p.t0,age=dt/p.life;
+      const cx=p.x+p.vx*dt*(1-.45*age)+Math.sin(p.ph+dt*1.1)*p.amp*(.3+age*2.2);
+      const cy=p.y+p.vy*dt*(1-.4*age);
+      const r=1.6+(p.r1-1.6)*Math.sqrt(age);
+      const fade=(age<.12?age/.12:1-Math.pow((age-.12)/.88,1.3))*p.a;
+      for(const l of p.lobes){
+        const lx=cx+l.ox*(.4+age*1.6),ly=cy+l.oy*(.4+age*1.6),lr=r*l.k;
+        const gr=sc.createRadialGradient(lx,ly,0,lx,ly,lr);
+        gr.addColorStop(0,"rgba(120,138,158,"+fade.toFixed(3)+")");
+        gr.addColorStop(1,"rgba(120,138,158,0)");
+        sc.fillStyle=gr;sc.fillRect(lx-lr,ly-lr,lr*2,lr*2);
+      }
+    }
+    // 煙頭細煙：1px 螺旋，一直往上
+    wc.clearRect(0,0,W,H);
+    const COL=["#92a3b5","#74869b","#586a80","#3f4e62"];
+    const len=20+Math.round(3*Math.sin(t*.9));
+    for(let h=0;h<len;h++){
+      const x=14.5+Math.sin(h*.3-t*2.4)*(.45+h*.075)-h*.12;
+      const y=34-h;
+      const lv=Math.min(3,Math.floor(h/len*4));
+      wc.fillStyle=COL[lv];wc.fillRect(Math.round(x),y,1,1);
+    }
+  }
+  if(reduce){src.onload=()=>{mc.drawImage(src,0,0)};return}
+  const t0=performance.now();let last=-1;
+  function loop(now){
+    if(ready&&!document.hidden){
+      const t=(now-t0)/1000,q=Math.floor(t*12);
+      if(q!==last){last=q;frame(q/12)}
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* ================= 屋頂貓（像素貓，眼睛眨眼） ================= */
+(function(){
+  const bc=$("catBody").getContext("2d"),ec=$("catEye").getContext("2d");
+  const ART=[
+    "#.....#.",
+    "##...##.",
+    ".#####..",
+    ".#.#.#..",
+    ".#####..",
+    "..###..#",
+    ".#####.#",
+    "#######.",
+    "#######.",
+  ];
+  const EYES=[[2,3],[4,3]];
+  const W=8,H=ART.length;
+  let pos=null,open=true;
+  function pick(){
+    const land=innerWidth>innerHeight;
+    const K=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--k"))||4;
+    const ox=(SW-innerWidth/K)/2;
+    const cands=!PORT?[[78,172],[100,180],[8,180]]:[[61,224]];
+    for(const c of cands){const sx=(c[0]-ox)*K;if(sx>16&&sx<(land?270:innerWidth*.9)){return c}}
+    return cands[cands.length-1];
+  }
+  function draw(){
+    bc.clearRect(0,0,SW,SH);ec.clearRect(0,0,SW,SH);
+    if(!pos)return;
+    const x0=pos[0],y0=pos[1]-H;
+    ART.forEach((row,j)=>{for(let i=0;i<W;i++){
+      if(row[i]!=="#")continue;
+      const top=j===0||ART[j-1][i]!=="#";
+      bc.fillStyle=top?"#2a3647":"#090c12";bc.fillRect(x0+i,y0+j,1,1);
+    }});
+    if(open){ec.fillStyle="#d4e84a";EYES.forEach(e=>ec.fillRect(x0+e[0],y0+e[1],1,1))}
+  }
+  function place(){pos=pick();draw()}
+  window.__catPlace=place;
+  addEventListener("resize",place);
+  setTimeout(place,60);setTimeout(place,900);
+  function blink(){
+    open=false;draw();
+    setTimeout(()=>{open=true;draw()},130);
+    if(Math.random()<.3){setTimeout(()=>{open=false;draw()},330);setTimeout(()=>{open=true;draw()},450)}
+    setTimeout(blink,1800+Math.random()*3200);
+  }
+  if(!reduce)setTimeout(blink,2200);
+})();
+
+/* ================= 霓虹（程式繪製，貼在中景的牆面） ================= */
+const NEON_L=[
+  {board:[236,121,6,32],col:"#5ee7ff",segs:[[238,123,2,4],[238,129,2,4],[238,135,2,4],[238,141,2,4],[238,147,2,3]]},
+  {board:[198,132,14,5],col:"#ff6b8f",segs:[[200,134,3,1],[204,134,3,1],[208,134,3,1]]}
+];
+const nm=$("neonMain").getContext("2d"),nA=$("neonA").getContext("2d"),nB=$("neonB").getContext("2d");
+let NEON=NEON_L,nstate=NEON.map(n=>n.segs.map(()=>true));
+function drawNeon(){
+  nm.clearRect(0,0,SW,SH);nA.clearRect(0,0,SW,SH);nB.clearRect(0,0,SW,SH);
+  NEON.forEach((n,i)=>{
+    nm.fillStyle="#0a0f14";nm.fillRect(...n.board);
+    n.segs.forEach((s,j)=>{
+      const on=nstate[i][j];
+      nm.fillStyle=on?n.col:"#18232b";nm.fillRect(...s);
+      if(on){nA.fillStyle=n.col;nA.fillRect(...s);nB.fillStyle=n.col;nB.fillRect(...s)}
+    });
+  });
+}
+drawNeon();
+if(!reduce){
+  setInterval(()=>{
+    if(!NEON.length)return;
+    const i=Math.floor(Math.random()*NEON.length),j=Math.floor(Math.random()*NEON[i].segs.length);
+    if(Math.random()<.5){
+      nstate[i][j]=false;drawNeon();
+      setTimeout(()=>{nstate[i][j]=true;drawNeon()},60+Math.random()*140);
+      if(Math.random()<.4)setTimeout(()=>{nstate[i][j]=false;drawNeon()},260),setTimeout(()=>{nstate[i][j]=true;drawNeon()},340);
+    }
+  },1300);
+}
+
+/* ================= 雨：像素格上的細線 ================= */
+function initRain(cv,arr,density,alpha){
+  arr.length=0;
+  const n=Math.round(cv.width*density);
+  for(let i=0;i<n;i++)arr.push({x:Math.random()*(cv.width+40),y:Math.random()*cv.height,v:70+Math.random()*60,l:2+Math.floor(Math.random()*2)});
+  cv._alpha=alpha;
+}
+const rainBack=$("rainBack"),rainFront=$("rainFront");
+function stepRain(cv,arr,dt){
+  const c=cv.getContext("2d");c.clearRect(0,0,cv.width,cv.height);
+  c.fillStyle="rgba(175,200,230,"+cv._alpha+")";
+  for(const d of arr){
+    d.y+=d.v*dt;d.x-=d.v*dt*.22;
+    if(d.y>cv.height){d.y=-4;d.x=Math.random()*(cv.width+40)}
+    const x=Math.round(d.x),y=Math.round(d.y);
+    c.fillRect(x,y,1,d.l);
+  }
+}
+let last=0;
+function loop(t){
+  const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  stepRain(rainBack,backDrops,dt);stepRain(rainFront,frontDrops,dt);
+  requestAnimationFrame(loop);
+}
+
+/* ================= 閃電：像素閃光與閃電線 ================= */
+const scene=$("scene"),boltC=$("bolt"),bc=boltC.getContext("2d");
+function drawBolt(){
+  bc.clearRect(0,0,SW,SH);
+  let x=Math.floor(SW*(.23+Math.random()*.52)),y=0;const pts=[[x,y]];
+  const endY=Math.floor(SH*(.5+Math.random()*.2));
+  while(y<endY){x+=Math.floor(Math.random()*9)-4;y+=3+Math.floor(Math.random()*6);pts.push([x,y])}
+  const line=(w,col)=>{
+    bc.fillStyle=col;
+    for(let i=1;i<pts.length;i++){
+      const [x0,y0]=pts[i-1],[x1,y1]=pts[i],n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));
+      for(let s=0;s<=n;s++){bc.fillRect(Math.round(x0+(x1-x0)*s/n)-((w-1)>>1),Math.round(y0+(y1-y0)*s/n),w,1)}
+    }
+  };
+  line(3,"rgba(120,170,230,.45)");line(1,"#eef6ff");
+  // 一條分岔
+  const b=pts[Math.floor(pts.length/2)];let bx=b[0],by=b[1];bc.fillStyle="#cfe3fb";
+  for(let i=0;i<10;i++){bx+=(Math.random()<.5?1:2);by+=2;bc.fillRect(bx,by,1,2)}
+}
+async function lightning(){
+  if(!reduce){
+    drawBolt();
+    for(const [on,ms] of [[1,70],[0,90],[1,50],[0,60],[1,170],[0,0]]){
+      scene.classList.toggle("flash",!!on);boltC.style.opacity=on?1:0;
+      await new Promise(r=>setTimeout(r,ms));
+    }
+    bc.clearRect(0,0,SW,SH);
+  }
+  setTimeout(lightning,5500+Math.random()*9500);
+}
+
+
+/* ================= 啟動 ================= */
+fit();addEventListener("resize",fit);
+initRain(rainBack,backDrops,.5,.3);
+initWindows();
+if(!reduce){requestAnimationFrame(loop);setTimeout(lightning,3500)}
+busy=true;
+(async()=>{
+  try{await document.fonts.ready}catch(e){}
+  const h=location.hash;
+  if(h==="#play"||h.startsWith("#demo")){
+    await startPlay();
+    if(h.startsWith("#demo")){await wait(2500);const p=h.slice(5).split("");let k="root";for(const c of p){const o=TREE[k].opts["ABCDEF".indexOf(c)];if(!o)break;busy=false;await choose(o);k=o.next;await wait(300)}}
+  }else{await wait(900);intro(INTRO)}
+})();
+
+(function(){const d=document.getElementById("dlg"),b=document.getElementById("disc"),x=document.getElementById("dlgX");
+const open=()=>{d.classList.add("on");x.focus()},close=()=>{d.classList.remove("on");b.focus()};
+b.addEventListener("click",open);x.addEventListener("click",close);
+d.addEventListener("click",e=>{if(e.target===d)close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&d.classList.contains("on"))close()});})();
+
+(function(){const R=document.getElementById("rec"),B=document.getElementById("recBody"),btn=document.getElementById("cp");
+const VN={ok:"可以",no:"不可以",maybe:"視情況"};
+const e=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function render(){
+  const list=HIST.filter(x=>!x.sep);
+  if(!list.length){B.innerHTML='<p class="empty">還沒有對話內容。</p>';return}
+  B.innerHTML=HIST.map(o=>{
+    if(o.sep)return '<div class="it"><p class="empty">— 回到最初 —</p></div>';
+    let s='<div class="it"><p><span class="l">你</span>'+e(o.me)+'</p><p><span class="l">文森特</span>'+e(o.say)+'</p>';
+    if(o.v)s+='<p><span class="l">結論</span><span class="vv '+o.v+'">'+VN[o.v]+'</span></p>';
+    if(o.adv)s+='<p><span class="l">怎麼做</span></p><ol>'+o.adv.map(x=>'<li>'+e(x)+'</li>').join("")+'</ol>';
+    if(o.cites)s+='<p><span class="l">依據</span></p><ul>'+o.cites.map(c=>'<li>【'+e(c[0])+'】'+e(c[1])+'</li>').join("")+'</ul>';
+    return s+'</div>';
+  }).join("");
+}
+function plain(){
+  return HIST.filter(o=>!o.sep).map(o=>{
+    let t="你：" + o.me + "\n文森特：" + o.say;
+    if(o.v)t+="\n結論：" + VN[o.v];
+    if(o.adv)t+="\n怎麼做：\n" + o.adv.map((x,i)=>(i+1)+". "+x).join("\n");
+    if(o.cites)t+="\n依據：\n" + o.cites.map(c=>"・【"+c[0]+"】"+c[1]).join("\n");
+    return t;
+  }).join("\n\n----------\n\n")+"\n\n（一般法律資訊，非個案法律意見）";
+}
+const open=()=>{render();R.classList.add("on");B.scrollTop=0},close=()=>{R.classList.remove("on");btn.focus()};
+btn.addEventListener("click",open);
+document.getElementById("recX").addEventListener("click",close);
+document.getElementById("recCopy").addEventListener("click",async ev=>{
+  const b=ev.currentTarget,t=plain();
+  try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(__){}a.remove()}
+  b.textContent="已複製";setTimeout(()=>b.textContent="複製全部",1400);
+});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&R.classList.contains("on"))close()});
+})();
+</script>
+</body>
+</html>
