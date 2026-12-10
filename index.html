@@ -166,7 +166,8 @@ button{font:inherit;color:inherit}
 /* ---------- log: the full conversation, bottom-left ---------- */
 .log{position:absolute;z-index:6;left:300px;right:calc(var(--k)*68px + 7%);bottom:3%;height:52%;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:22px 18px 22px 20px;background:none;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:opacity .6s .75s;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 22px,#000 calc(100% - 22px),transparent 100%)}
 .lg{font-size:24px;line-height:1.6;animation:in .5s ease both;text-wrap:pretty;overflow-wrap:break-word}
-.lg.me{align-self:flex-end;max-width:100%;text-wrap:balance;padding:2px 12px 2px 0;color:#c9b08e;border-right:3px solid rgba(201,169,124,.55);text-align:right}
+.lg.me{align-self:flex-start;max-width:100%;padding:3px 12px 4px;background:rgba(58,38,24,.62);color:#c9b08e;text-align:left;font-size:20px}
+.lg.me::before{content:"›";margin-right:.5em;color:var(--accent2)}
 .lg.sys{color:var(--ink)}
 .lg .cite{font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC","Heiti TC",system-ui,sans-serif;text-shadow:none;text-wrap:pretty}
 .lg .cite{margin-top:8px;padding:6px 10px;border-left:3px solid rgba(201,169,124,.45);font-size:16px;line-height:1.55;color:var(--ink2)}
@@ -229,6 +230,7 @@ button{font:inherit;color:inherit}
   .sel{left:3%;right:3%;top:calc(12px + 132px*.334 + 14px);height:calc(36% - 72px)}
   .log{left:2%;right:auto;width:68%;bottom:calc(2.2% + 44px);height:auto;top:38%;padding:14px 12px 20px 14px}
   .lg{font-size:18px}
+  .lg.me{font-size:15px;padding:3px 10px 4px}
   .lg .cite{font-size:13px}
   .lg .adv{font-size:15px;padding:7px 10px}
   .cp{left:3%;bottom:2.2%}
@@ -261,7 +263,7 @@ button{font:inherit;color:inherit}
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.3.0</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.3.1</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
