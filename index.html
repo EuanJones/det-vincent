@@ -225,9 +225,9 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
 .pxs::-webkit-scrollbar-button{display:none}
 }
 /* ---------- logo ---------- */
-.logo{position:absolute;z-index:7;height:auto;pointer-events:none;filter:drop-shadow(0 4px 14px rgba(0,0,0,.7));transition:top .9s cubic-bezier(.65,0,.25,1),left .9s cubic-bezier(.65,0,.25,1),width .9s cubic-bezier(.65,0,.25,1),transform .9s cubic-bezier(.65,0,.25,1)}
-.app[data-mode=intro] .logo{top:8vh;left:50%;width:min(86vw,640px);transform:translateX(-50%)}
-.app[data-mode=play] .logo{top:22px;left:32px;width:220px;transform:none;pointer-events:auto;cursor:pointer}
+.logo{position:absolute;z-index:7;height:auto;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 4px 14px rgba(0,0,0,.7));transition:top .9s cubic-bezier(.65,0,.25,1),left .9s cubic-bezier(.65,0,.25,1),width .9s cubic-bezier(.65,0,.25,1),transform .9s cubic-bezier(.65,0,.25,1)}
+.app[data-mode=intro] .logo{top:var(--logo-top,8vh);left:var(--logo-left,50%);width:calc(var(--k)*var(--logo-n,160)*1px);transform:none}
+.app[data-mode=play] .logo{top:22px;left:32px;width:calc(var(--k)*var(--logo-n,60)*1px);transform:none;pointer-events:auto;cursor:pointer}
 .app[data-mode=play] .logo:hover{filter:drop-shadow(0 4px 14px rgba(0,0,0,.7)) brightness(1.15)}
 /* ---------- intro ---------- */
 .intro{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:calc(8vh + min(86vw,640px)*.334 + 30px);width:min(86vw,560px);text-align:center;transition:opacity .5s}
@@ -328,8 +328,8 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
 /* ---------- portrait / phone ---------- */
 @media (max-aspect-ratio:1/1){
   :root{--fs:16px}
-  .app[data-mode=play] .logo{top:12px;left:14px;width:132px}
-  .sel{left:3%;right:3%;top:calc(12px + 132px*.334 + 14px);height:calc(36% - 72px)}
+  .app[data-mode=play] .logo{top:12px;left:14px}
+  .sel{left:3%;right:3%;top:calc(12px + var(--k)*20px + 14px);height:calc(36% - 72px)}
   .log{left:3%;right:auto;width:68%;bottom:calc(2.2% + 44px);height:auto;top:38%;padding:14px 12px 20px 0}
   .lg .cite{font-size:13px}
   .lg .adv{font-size:15px;padding:7px 10px}
@@ -348,7 +348,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
 }
 </style>
 <main class="app" id="app" data-mode="intro">
-  <img class="logo" id="logo" src="assets/logo.png" alt="Det. Vincent" role="button" tabindex="0">
+  <img class="logo" id="logo" src="assets/logo.png" data-big="assets/logo.png" data-small="assets/logo_s.png" alt="Det. Vincent" role="button" tabindex="0">
   <section class="intro" id="intro" aria-live="polite">
     <p class="line" id="introLine"></p>
     <div class="opts" id="introOpts"></div>
@@ -864,6 +864,24 @@ const wait=async ms=>{const e=epoch;await new Promise(r=>setTimeout(r,reduce?Mat
 let busy=false;const HIST=[];
 function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
 let anchor=null;
+/* logo：大圖（320 格）用在開場，小圖（120 格）用在左上角；一格都等於背景一格，邊緣不會糊 */
+let logoT=0,logoSmall=false;
+const LOGOS={320:"assets/logo.png",200:"assets/logo_m.png",120:"assets/logo_s.png",80:"assets/logo_t.png"};
+function logoN(){
+  const por=matchMedia("(max-aspect-ratio:1/1)").matches;
+  return logoSmall?60:(por?Math.min(100,Math.floor(innerWidth*.86/K)):160);
+}
+function setLogo(small){logoSmall=small;clearTimeout(logoT);
+  if(small){logoT=setTimeout(snapLogo,950)}else snapLogo()}
+function snapLogo(){
+  const dpr=window.devicePixelRatio||1,lg=document.getElementById("logo"),ap=document.getElementById("app"),st=document.documentElement.style;
+  const n=logoN(),w=K*n;
+  st.setProperty("--logo-n",n);
+  const src=LOGOS[n*2]||LOGOS[n>=130?320:n>=90?200:n>=50?120:80];
+  const full=new URL(src,location.href).href;if(lg.src!==full)lg.src=src;
+  st.setProperty("--logo-top",(Math.round(ap.clientHeight*.08*dpr)/dpr)+"px");
+  st.setProperty("--logo-left",(Math.round((ap.clientWidth-w)/2*dpr)/dpr)+"px");
+}
 /* 跟到底，但不會捲過這一輪提問的頂端：長回答從頭開始讀，不用往上滑 */
 document.querySelectorAll(".pxs").forEach(el=>{let t,u=0;const on=()=>{u=Date.now()};["wheel","touchstart","touchmove","pointerdown","keydown"].forEach(e=>el.addEventListener(e,on,{passive:true}));el.addEventListener("scroll",()=>{if(Date.now()-u>1200)return;el.classList.add("sc");clearTimeout(t);t=setTimeout(()=>el.classList.remove("sc"),1500)},{passive:true})});
 function logEnd(){const max=log.scrollHeight-log.clientHeight;log.scrollTop=anchor?Math.min(max,Math.max(0,anchor.offsetTop-12)):max}
@@ -910,7 +928,7 @@ async function intro(node){
 async function goHome(){
   if(app.dataset.mode!=="play")return;
   epoch++;busy=true;
-  app.dataset.mode="intro";
+  app.dataset.mode="intro";setLogo(false);
   introLine.innerHTML="";introOpts.innerHTML="";
   await wait(700);
   log.innerHTML="";anchor=null;scroll.innerHTML="";q.innerHTML="";HIST.length=0;
@@ -920,7 +938,7 @@ $("logo").addEventListener("click",goHome);
 $("logo").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();goHome()}});
 async function startPlay(){
   busy=true;introOpts.innerHTML="";
-  app.dataset.mode="play";
+  app.dataset.mode="play";setLogo(true);
   log.innerHTML="";anchor=null;HIST.length=0;
   await wait(900);logMe("他們要我…");await wait(1200);
   ask("root");
@@ -993,7 +1011,7 @@ function fit(){
   const kb=Math.max(Math.ceil(cw*dpr/(SW*2)-e),portrait?Math.floor(ch*dpr/(SH*2)+e):Math.ceil(ch*dpr/(SH*2)-e),Math.ceil(dpr-e));
   K=+(2*kb/dpr).toFixed(5);
   document.documentElement.style.setProperty("--k",K);
-  document.documentElement.style.setProperty("--k2",1);
+  document.documentElement.style.setProperty("--k2",1);snapLogo();
   s.classList.toggle("gap",K*SH<ch);
   const ap=$("app"),rf=$("rainFront");
   rf.width=Math.ceil(ap.clientWidth/K);rf.height=Math.ceil(ap.clientHeight/K);
@@ -1297,7 +1315,7 @@ async function lightning(){
 fit();addEventListener("resize",fit);
 initAllBackRain();
 if(window.PRE){
-  const SZ={"fog_p.jpg":7538,"fog.jpg":20409,"sky_p.png":51916,"far_p.png":30764,"far.png":59431,"logo.png":157022,"sky.png":274857,"near.png":22989,"near_p.png":26354,"detective.png":14543,"windows.json":42843,"midfar_p.png":49014,"mid_p.png":52602,"mid.png":61845,"midfar.png":103750,"windows_p.json":26929};
+  const SZ={"fog_p.jpg":7538,"fog.jpg":20409,"sky_p.png":51916,"far_p.png":30764,"far.png":59431,"logo.png":5325,"sky.png":274857,"near.png":22989,"near_p.png":26354,"detective.png":14543,"windows.json":42843,"midfar_p.png":49014,"mid_p.png":52602,"mid.png":61845,"midfar.png":103750,"windows_p.json":26929};
   const ready=i=>new Promise(r=>{if(i.complete&&i.naturalWidth)r();else{i.addEventListener("load",r,{once:true});i.addEventListener("error",r,{once:true})}}).then(()=>i.decode?i.decode().catch(()=>{}):0);
   document.querySelectorAll("img").forEach(i=>{if(i.src)PRE.add(ready(i),SZ[i.src.split("/").pop()]||30000)});
   const dimg=new Image();dimg.src="assets/detective.png";PRE.add(ready(dimg),SZ["detective.png"]);
