@@ -1,0 +1,91 @@
+<!-- preloader：插在 <body> 一開頭。雨夜＋像素刻度進度條，跑滿後由上往下像素顆粒刷開 -->
+<div id="pre" aria-label="載入中" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="position:fixed;inset:0;z-index:200;background:#0b1118;overflow:hidden"><canvas id="preCv" style="position:absolute;left:0;top:0;image-rendering:pixelated"></canvas></div>
+<script>
+(function(){
+const box=document.getElementById("pre"),cv=document.getElementById("preCv"),c=cv.getContext("2d");
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let K=4,W=0,H=0,drops=[];
+/* 格子大小跟遊戲同一套算法（人物格 K） */
+function size(){
+  const vw=innerWidth,vh=innerHeight,p=matchMedia("(max-aspect-ratio:1/1)").matches,SW=p?144:384,SH=p?257:216,dpr=devicePixelRatio||1,e=1e-6;
+  const kb=Math.max(Math.ceil(vw*dpr/(SW*2)-e),p?Math.floor(vh*dpr/(SH*2)+e):Math.ceil(vh*dpr/(SH*2)-e),Math.ceil(dpr-e));
+  K=2*kb/dpr;W=Math.ceil(vw/K);H=Math.ceil(vh/K);
+  cv.width=W;cv.height=H;cv.style.width=W*K+"px";cv.style.height=H*K+"px";
+  drops=[];const L=[{n:.5,a:.2,v:[120,160],l:[4,7]},{n:.3,a:.38,v:[200,280],l:[9,15]}];
+  const r=q=>q[0]+Math.random()*(q[1]-q[0]);
+  for(const g of L)for(let i=0,n=Math.round(W*g.n);i<n;i++)drops.push({x:Math.random()*(W+H*.42+20),y:Math.random()*H,v:r(g.v),l:Math.round(r(g.l)),a:g.a});
+}
+size();addEventListener("resize",size);
+/* 3×5 像素字 */
+const G={L:"100100100100111",O:"111101101101111",A:"010101111101101",D:"110101101101110",I:"111010010010111",N:"101111111111101",G:"111100101101111",
+"0":"111101101101111","1":"010110010010111","2":"111001111100111","3":"111001111001111","4":"101101111001001","5":"111100111001111","6":"111100111101111","7":"111001001010010","8":"111101111101111","9":"111101111001111","%":"101001010100101"," ":"000000000000000"};
+function txt(s,x,y,col){c.fillStyle=col;for(const ch of s){const g=G[ch]||G[" "];for(let i=0;i<15;i++)if(g[i]==="1")c.fillRect(x+i%3,y+(i/3|0),1,1);x+=4}}
+/* 進度：字型用串流讀取（最大的檔），其他資源由遊戲啟動時登記 */
+let total=0,done=0,shown=0,sealed=false,finished=false,wipe=-1,t0=performance.now(),last=t0;
+let resolveDone;const donePromise=new Promise(r=>resolveDone=r);
+function add(p,w){total+=w;Promise.resolve(p).catch(()=>{}).then(()=>{done+=w})}
+const FW=658548;total+=FW;let fk=0;
+const fprog=k=>{k=Math.min(k,FW);done+=k-fk;fk=k};
+(async()=>{
+  try{
+    const res=await fetch("assets/Cubic_11.woff");if(!res.ok)throw 0;
+    const rd=res.body.getReader(),parts=[];let got=0;
+    for(;;){const r=await rd.read();if(r.done)break;parts.push(r.value);got+=r.value.length;fprog(got)}
+    const ff=new FontFace("Cubic 11",await new Blob(parts).arrayBuffer());await ff.load();document.fonts.add(ff);
+  }catch(e){try{const ff=new FontFace("Cubic 11","url(assets/Cubic_11.woff)");await ff.load();document.fonts.add(ff)}catch(_){}}
+  fprog(FW);
+})();
+setTimeout(()=>{sealed=true;done=total},15000); /* 保底：最多 15 秒 */
+function frame(t){
+  const dt=Math.min(.05,(t-last)/1000);last=t;
+  const target=sealed&&total?done/total:Math.min(done/total,.9);
+  /* 進度條至少花 1.2 秒跑完，看得到刻度一格一格前進 */
+  shown=Math.max(shown,Math.min(target,shown+dt/1.2));
+  box.setAttribute("aria-valuenow",Math.round(shown*100));
+  /* 夜空 */
+  c.fillStyle="#0b1118";c.fillRect(0,0,W,H);
+  const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,"rgba(30,48,66,.55)");gr.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=gr;c.fillRect(0,0,W,H);
+  /* 雨：跟前景同一種雨絲 */
+  for(const d of drops){
+    if(!reduce){d.y+=d.v*dt;d.x-=d.v*dt*.42;if(d.y>H+d.l){d.y=-d.l;d.x=Math.random()*(W+H*.42+20)}}
+    const x=Math.round(d.x),y=Math.round(d.y);
+    for(let k=0;k<d.l;k++){const q=1-k/d.l;c.fillStyle="rgba(185,208,235,"+(d.a*(.25+.75*q*q)).toFixed(3)+")";c.fillRect(x+Math.round(k*.42),y-k,1,1)}
+  }
+  /* 進度條：20 格、每格 s 寬，外框兩層，下方刻度 */
+  const s=Math.max(3,Math.floor((Math.min(100,W-20)-4)/20)),iw=20*s,bw=iw+4,bh=10,bx=Math.round((W-bw)/2),by=Math.round(H/2-bh/2);
+  c.fillStyle="#050302";c.fillRect(bx-1,by-1,bw+2,bh+2);
+  c.fillStyle="#8a6a4a";c.fillRect(bx,by,bw,bh);
+  c.fillStyle="#5a4129";c.fillRect(bx+1,by+bh-1,bw-1,1);c.fillRect(bx+bw-1,by+1,1,bh-1);
+  c.fillStyle="#b99a72";c.fillRect(bx,by,bw-1,1);c.fillRect(bx,by,1,bh-1);
+  c.fillStyle="#120a06";c.fillRect(bx+1,by+1,bw-2,bh-2);
+  const fx=bx+2,fy=by+2,fh=bh-4,cols=Math.round(shown*iw);
+  for(let i=0;i<20;i++){
+    const x0=fx+i*s;
+    c.fillStyle="#22160d";c.fillRect(x0,fy,s-1,fh);
+    const f=Math.max(0,Math.min(s-1,cols-i*s));
+    if(f>0){c.fillStyle="#dcb86e";c.fillRect(x0,fy,f,fh);c.fillStyle="#f3dca0";c.fillRect(x0,fy,f,1);c.fillStyle="#9c7a38";c.fillRect(x0,fy+fh-1,f,1)}
+  }
+  for(let i=0;i<=20;i++){const x=fx+i*s-(i===20?1:0),big=i%5===0;c.fillStyle=big?"#8a7656":"#4a3c2c";c.fillRect(x,by+bh+2,1,big?3:1)}
+  const pc=Math.round(shown*100)+"%";
+  txt("LOADING",bx,by-8,"#c9a97c");txt(pc,bx+bw-pc.length*4+1,by-8,"#e6d7be");
+  /* 跑滿後：由上往下的像素顆粒刷開 */
+  if(shown>=1&&!finished){finished=true;wipe=t+260;setTimeout(()=>{box.style.background="transparent"},200)}
+  if(wipe>=0&&t>=wipe){
+    const p=reduce?1.2:Math.min(1.2,(t-wipe)/700*1.2);
+    for(let y=0;y<H;y++){
+      const base=y/H*.84;
+      if(base+.16<p-.04){c.clearRect(0,y,W,1);continue}
+      if(base>p+.04)break;
+      for(let x=0;x<W;x++){
+        const b=(((x&3)*4+(y&3))*7%16)/16*.6+((Math.sin(x*12.9898+y*78.233)*43758.5453)%1+1)%1*.4,th=base+b*.16;
+        if(p>th)c.clearRect(x,y,1,1);else if(p>th-.025){c.fillStyle="rgba(201,169,124,.3)";c.fillRect(x,y,1,1)}
+      }
+    }
+    if(p>=1.2){box.remove();resolveDone();return}
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
+})();
+</script>

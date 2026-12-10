@@ -6,7 +6,7 @@
 <title>Det. Vincent</title>
 <meta name="claude:search" content="Det. Vincent：以台灣勞基法為題的像素風互動問答遊戲。開場是大標題與一句提問，之後在手機或電腦的全螢幕畫面裡，上方選擇問題，偵探左邊是對答紀錄。背景是多層像素高樓的雷雨夜，有霧、雨、閃電與閃爍的窗光。風格沉穩低調，類似黑色電影。目前文案為示意。">
 <style>
-@font-face{font-family:"Cubic 11";src:url(assets/Cubic_11.woff) format("woff");font-weight:400;font-style:normal;font-display:swap}
+/* 字型 Cubic 11 由 preloader 以 FontFace 載入（才能顯示下載進度） */
 :root{
   --k:5;
   --bg:#06080c; --panel:rgba(6,8,12,.78); --line:rgba(160,175,200,.14);
@@ -21,6 +21,97 @@ button{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<!-- preloader：插在 <body> 一開頭。雨夜＋像素刻度進度條，跑滿後由上往下像素顆粒刷開 -->
+<div id="pre" aria-label="載入中" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="position:fixed;inset:0;z-index:200;background:#0b1118;overflow:hidden"><canvas id="preCv" style="position:absolute;left:0;top:0;image-rendering:pixelated"></canvas></div>
+<script>
+(function(){
+const box=document.getElementById("pre"),cv=document.getElementById("preCv"),c=cv.getContext("2d");
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let K=4,W=0,H=0,drops=[];
+/* 格子大小跟遊戲同一套算法（人物格 K） */
+function size(){
+  const vw=innerWidth,vh=innerHeight,p=matchMedia("(max-aspect-ratio:1/1)").matches,SW=p?144:384,SH=p?257:216,dpr=devicePixelRatio||1,e=1e-6;
+  const kb=Math.max(Math.ceil(vw*dpr/(SW*2)-e),p?Math.floor(vh*dpr/(SH*2)+e):Math.ceil(vh*dpr/(SH*2)-e),Math.ceil(dpr-e));
+  K=2*kb/dpr;W=Math.ceil(vw/K);H=Math.ceil(vh/K);
+  cv.width=W;cv.height=H;cv.style.width=W*K+"px";cv.style.height=H*K+"px";
+  drops=[];const L=[{n:.5,a:.2,v:[120,160],l:[4,7]},{n:.3,a:.38,v:[200,280],l:[9,15]}];
+  const r=q=>q[0]+Math.random()*(q[1]-q[0]);
+  for(const g of L)for(let i=0,n=Math.round(W*g.n);i<n;i++)drops.push({x:Math.random()*(W+H*.42+20),y:Math.random()*H,v:r(g.v),l:Math.round(r(g.l)),a:g.a});
+}
+size();addEventListener("resize",size);
+/* 3×5 像素字 */
+const G={L:"100100100100111",O:"111101101101111",A:"010101111101101",D:"110101101101110",I:"111010010010111",N:"101111111111101",G:"111100101101111",
+"0":"111101101101111","1":"010110010010111","2":"111001111100111","3":"111001111001111","4":"101101111001001","5":"111100111001111","6":"111100111101111","7":"111001001010010","8":"111101111101111","9":"111101111001111","%":"101001010100101"," ":"000000000000000"};
+function txt(s,x,y,col){c.fillStyle=col;for(const ch of s){const g=G[ch]||G[" "];for(let i=0;i<15;i++)if(g[i]==="1")c.fillRect(x+i%3,y+(i/3|0),1,1);x+=4}}
+/* 進度：字型用串流讀取（最大的檔），其他資源由遊戲啟動時登記 */
+let total=0,done=0,shown=0,sealed=false,finished=false,wipe=-1,t0=performance.now(),last=t0;
+let resolveDone;const donePromise=new Promise(r=>resolveDone=r);
+function add(p,w){total+=w;Promise.resolve(p).catch(()=>{}).then(()=>{done+=w})}
+const FW=658548;total+=FW;let fk=0;
+const fprog=k=>{k=Math.min(k,FW);done+=k-fk;fk=k};
+(async()=>{
+  try{
+    const res=await fetch("assets/Cubic_11.woff");if(!res.ok)throw 0;
+    const rd=res.body.getReader(),parts=[];let got=0;
+    for(;;){const r=await rd.read();if(r.done)break;parts.push(r.value);got+=r.value.length;fprog(got)}
+    const ff=new FontFace("Cubic 11",await new Blob(parts).arrayBuffer());await ff.load();document.fonts.add(ff);
+  }catch(e){try{const ff=new FontFace("Cubic 11","url(assets/Cubic_11.woff)");await ff.load();document.fonts.add(ff)}catch(_){}}
+  fprog(FW);
+})();
+setTimeout(()=>{sealed=true;done=total},15000); /* 保底：最多 15 秒 */
+function frame(t){
+  const dt=Math.min(.05,(t-last)/1000);last=t;
+  const target=sealed&&total?done/total:Math.min(done/total,.9);
+  /* 進度條至少花 1.2 秒跑完，看得到刻度一格一格前進 */
+  shown=Math.max(shown,Math.min(target,shown+dt/1.2));
+  box.setAttribute("aria-valuenow",Math.round(shown*100));
+  /* 夜空 */
+  c.fillStyle="#0b1118";c.fillRect(0,0,W,H);
+  const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,"rgba(30,48,66,.55)");gr.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=gr;c.fillRect(0,0,W,H);
+  /* 雨：跟前景同一種雨絲 */
+  for(const d of drops){
+    if(!reduce){d.y+=d.v*dt;d.x-=d.v*dt*.42;if(d.y>H+d.l){d.y=-d.l;d.x=Math.random()*(W+H*.42+20)}}
+    const x=Math.round(d.x),y=Math.round(d.y);
+    for(let k=0;k<d.l;k++){const q=1-k/d.l;c.fillStyle="rgba(185,208,235,"+(d.a*(.25+.75*q*q)).toFixed(3)+")";c.fillRect(x+Math.round(k*.42),y-k,1,1)}
+  }
+  /* 進度條：20 格、每格 s 寬，外框兩層，下方刻度 */
+  const s=Math.max(3,Math.floor((Math.min(100,W-20)-4)/20)),iw=20*s,bw=iw+4,bh=10,bx=Math.round((W-bw)/2),by=Math.round(H/2-bh/2);
+  c.fillStyle="#050302";c.fillRect(bx-1,by-1,bw+2,bh+2);
+  c.fillStyle="#8a6a4a";c.fillRect(bx,by,bw,bh);
+  c.fillStyle="#5a4129";c.fillRect(bx+1,by+bh-1,bw-1,1);c.fillRect(bx+bw-1,by+1,1,bh-1);
+  c.fillStyle="#b99a72";c.fillRect(bx,by,bw-1,1);c.fillRect(bx,by,1,bh-1);
+  c.fillStyle="#120a06";c.fillRect(bx+1,by+1,bw-2,bh-2);
+  const fx=bx+2,fy=by+2,fh=bh-4,cols=Math.round(shown*iw);
+  for(let i=0;i<20;i++){
+    const x0=fx+i*s;
+    c.fillStyle="#22160d";c.fillRect(x0,fy,s-1,fh);
+    const f=Math.max(0,Math.min(s-1,cols-i*s));
+    if(f>0){c.fillStyle="#dcb86e";c.fillRect(x0,fy,f,fh);c.fillStyle="#f3dca0";c.fillRect(x0,fy,f,1);c.fillStyle="#9c7a38";c.fillRect(x0,fy+fh-1,f,1)}
+  }
+  for(let i=0;i<=20;i++){const x=fx+i*s-(i===20?1:0),big=i%5===0;c.fillStyle=big?"#8a7656":"#4a3c2c";c.fillRect(x,by+bh+2,1,big?3:1)}
+  const pc=Math.round(shown*100)+"%";
+  txt("LOADING",bx,by-8,"#c9a97c");txt(pc,bx+bw-pc.length*4+1,by-8,"#e6d7be");
+  /* 跑滿後：由上往下的像素顆粒刷開 */
+  if(shown>=1&&!finished){finished=true;wipe=t+260;setTimeout(()=>{box.style.background="transparent"},200)}
+  if(wipe>=0&&t>=wipe){
+    const p=reduce?1.2:Math.min(1.2,(t-wipe)/700*1.2);
+    for(let y=0;y<H;y++){
+      const base=y/H*.84;
+      if(base+.16<p-.04){c.clearRect(0,y,W,1);continue}
+      if(base>p+.04)break;
+      for(let x=0;x<W;x++){
+        const b=(((x&3)*4+(y&3))*7%16)/16*.6+((Math.sin(x*12.9898+y*78.233)*43758.5453)%1+1)%1*.4,th=base+b*.16;
+        if(p>th)c.clearRect(x,y,1,1);else if(p>th-.025){c.fillStyle="rgba(201,169,124,.3)";c.fillRect(x,y,1,1)}
+      }
+    }
+    if(p>=1.2){box.remove();resolveDone();return}
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
+})();
+</script>
 
 <style>
 .scene{position:fixed;left:0;right:0;top:0;bottom:0;overflow:hidden;background:#060a10}
@@ -64,13 +155,13 @@ button{font:inherit;color:inherit}
 <div class="scene" id="scene" aria-hidden="true">
   <div class="skybg"></div>
   <div class="box" id="box">
-    <img class="px skyimg" src="assets/sky.png" data-a="sky" alt="">
+    <img class="px skyimg" data-a="sky" alt="">
     <div class="flv" style="--a:.34"></div>
     <canvas class="px b2" id="bolt" width="768" height="432"></canvas>
 
     <div class="lay far" id="far" style="--b:var(--bf,.5)">
       <div class="farfill"></div>
-      <img class="px" src="assets/far.png" data-a="far" alt="">
+      <img class="px" data-a="far" alt="">
       <canvas class="px" width="384" height="216" data-l="far" data-r="main"></canvas>
       <canvas class="px glowA" width="384" height="216" data-l="far" data-r="glowA"></canvas>
       <canvas class="px glowB" width="384" height="216" data-l="far" data-r="glowB"></canvas>
@@ -78,11 +169,11 @@ button{font:inherit;color:inherit}
 
     <div class="hz" style="--h:.12"></div>
     <div class="flv" style="--a:.2"></div>
-    <div class="fog f1" style="opacity:.3"><div class="fr"><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""></div></div>
+    <div class="fog f1" style="opacity:.3"><div class="fr"><img data-fog alt=""><img data-fog alt=""><img data-fog alt=""><img data-fog alt=""></div></div>
 
     <canvas class="px b2" id="rainFar" width="768" height="432"></canvas>
     <div class="lay midfar" id="midfar" style="--b:var(--bmf,.48)">
-      <img class="px" src="assets/midfar.png" data-a="midfar" alt="">
+      <img class="px" data-a="midfar" alt="">
       <canvas class="px b2" id="neonMain" width="768" height="432"></canvas>
       <canvas class="px" width="384" height="216" data-l="midfar" data-r="main"></canvas>
       <canvas class="px glowA" width="384" height="216" data-l="midfar" data-r="glowA"></canvas>
@@ -95,7 +186,7 @@ button{font:inherit;color:inherit}
     <div class="hz" style="--h:.14"></div>
     <div class="flv" style="--a:.14"></div>
     <div class="lay mid" id="mid" style="--b:var(--bm,.52)">
-      <img class="px" src="assets/mid.png" data-a="mid" alt="">
+      <img class="px" data-a="mid" alt="">
       <canvas class="px" width="384" height="216" data-l="mid" data-r="main"></canvas>
       <canvas class="px glowA" width="384" height="216" data-l="mid" data-r="glowA"></canvas>
       <canvas class="px glowB" width="384" height="216" data-l="mid" data-r="glowB"></canvas>
@@ -104,7 +195,7 @@ button{font:inherit;color:inherit}
     <div class="hz" style="--h:.07"></div>
     <div class="flv" style="--a:.1"></div>
     <div class="lay near" id="near" style="--b:var(--bn,.58)">
-      <img class="px" src="assets/near.png" data-a="near" alt="">
+      <img class="px" data-a="near" alt="">
       <canvas class="px" width="384" height="216" data-l="near" data-r="main"></canvas>
       <canvas class="px glowA" width="384" height="216" data-l="near" data-r="glowA"></canvas>
       <canvas class="px glowB" width="384" height="216" data-l="near" data-r="glowB"></canvas>
@@ -112,7 +203,7 @@ button{font:inherit;color:inherit}
     <canvas class="px catc" id="catBody" width="384" height="216"></canvas>
     <canvas class="px catc cateye" id="catEye" width="384" height="216"></canvas>
 
-    <div class="fog f2" style="opacity:.28"><div class="fr" style="top:8%"><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""><img src="assets/fog.jpg" data-fog alt=""></div></div>
+    <div class="fog f2" style="opacity:.28"><div class="fr" style="top:8%"><img data-fog alt=""><img data-fog alt=""><img data-fog alt=""><img data-fog alt=""></div></div>
     <canvas class="px b2" id="rainBack" width="768" height="432" style="opacity:.8"></canvas>
     <div class="flv" style="--a:.06"></div>
   </div>
@@ -272,7 +363,7 @@ button{font:inherit;color:inherit}
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.5.0</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.6.0</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
@@ -1205,16 +1296,22 @@ async function lightning(){
 /* ================= 啟動 ================= */
 fit();addEventListener("resize",fit);
 initAllBackRain();
-initWindows();
+if(window.PRE){
+  const SZ={"fog_p.jpg":7538,"fog.jpg":20409,"sky_p.png":51916,"far_p.png":30764,"far.png":59431,"logo.png":157022,"sky.png":274857,"near.png":22989,"near_p.png":26354,"detective.png":14543,"windows.json":42843,"midfar_p.png":49014,"mid_p.png":52602,"mid.png":61845,"midfar.png":103750,"windows_p.json":26929};
+  const ready=i=>new Promise(r=>{if(i.complete&&i.naturalWidth)r();else{i.addEventListener("load",r,{once:true});i.addEventListener("error",r,{once:true})}}).then(()=>i.decode?i.decode().catch(()=>{}):0);
+  document.querySelectorAll("img").forEach(i=>{if(i.src)PRE.add(ready(i),SZ[i.src.split("/").pop()]||30000)});
+  const dimg=new Image();dimg.src="assets/detective.png";PRE.add(ready(dimg),SZ["detective.png"]);
+  PRE.add(initWindows(),SZ[PORT?"windows_p.json":"windows.json"]);PRE.seal();
+}else initWindows();
 if(!reduce){requestAnimationFrame(loop);setTimeout(lightning,3500)}
 busy=true;
 (async()=>{
-  try{await document.fonts.ready}catch(e){}
+  if(window.PRE)await PRE.done;try{await document.fonts.ready}catch(e){}
   const h=location.hash;
   if(h==="#play"||h.startsWith("#demo")){
     await startPlay();
     if(h.startsWith("#demo")){await wait(2500);const p=h.slice(5).split("");let k="root";for(const c of p){const o=TREE[k].opts["ABCDEFGHIJKLMN".indexOf(c)];if(!o)break;busy=false;await choose(o);k=o.next;await wait(300)}}
-  }else{await wait(900);intro(INTRO)}
+  }else{await wait(350);intro(INTRO)}
 })();
 
 (function(){const d=document.getElementById("dlg"),b=document.getElementById("disc"),x=document.getElementById("dlgX");

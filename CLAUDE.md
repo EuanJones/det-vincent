@@ -4,6 +4,7 @@
 線上 artifact：https://claude.ai/artifact/7dzmyhxtjgBEui4inzwfJu（slug 35c1368c-9bc1-4159-8239-4d3719873646）
 
 ## 版面規則（不要改動）
+- 進入時先顯示 preloader（`#pre`，內嵌在 body 開頭，原始碼 `source/preloader.html`）：像素雨夜＋刻度進度條，跑滿後由上往下像素顆粒刷開。新增需要預載的資源時，在啟動區的 `PRE.add()` 登記；字型由 preloader 以 FontFace 載入。
 - 開場畫面，進入問答後 logo 縮到左上角。
 - 上方只放文森特的一句話提問與選項；左下是完整對話紀錄（你的提問、回答、結論標籤、怎麼做、依據）。
 - 左下對話框旁有複製按鈕，點開全畫面紀錄（原生字體、可選取、可複製全部）。
