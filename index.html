@@ -27,16 +27,16 @@ button{font:inherit;color:inherit}
 (function(){
 const box=document.getElementById("pre"),cv=document.getElementById("preCv"),c=cv.getContext("2d");
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let K=4,W=0,H=0,drops=[];
+let K=4,g=1,W=0,H=0,drops=[];
 /* 格子大小跟遊戲同一套算法（人物格 K） */
 function size(){
   const vw=innerWidth,vh=innerHeight,p=matchMedia("(max-aspect-ratio:1/1)").matches,SW=p?144:384,SH=p?257:216,dpr=devicePixelRatio||1,e=1e-6;
   const kb=Math.max(Math.ceil(vw*dpr/(SW*2)-e),p?Math.floor(vh*dpr/(SH*2)+e):Math.ceil(vh*dpr/(SH*2)-e),Math.ceil(dpr-e));
-  K=2*kb/dpr;W=Math.ceil(vw/K);H=Math.ceil(vh/K);
+  g=p?2:1;K=2*kb/dpr/g;W=Math.ceil(vw/K);H=Math.ceil(vh/K);
   cv.width=W;cv.height=H;cv.style.width=W*K+"px";cv.style.height=H*K+"px";
   drops=[];const L=[{n:.5,a:.2,v:[120,160],l:[4,7]},{n:.3,a:.38,v:[200,280],l:[9,15]}];
   const r=q=>q[0]+Math.random()*(q[1]-q[0]);
-  for(const g of L)for(let i=0,n=Math.round(W*g.n);i<n;i++)drops.push({x:Math.random()*(W+H*.42+20),y:Math.random()*H,v:r(g.v),l:Math.round(r(g.l)),a:g.a});
+  const w=W/g,h=H/g;for(const q of L)for(let i=0,n=Math.round(w*q.n);i<n;i++)drops.push({x:Math.random()*(w+h*.42+20),y:Math.random()*h,v:r(q.v),l:Math.round(r(q.l)),a:q.a});
 }
 size();addEventListener("resize",size);
 /* 3×5 像素字 */
@@ -70,9 +70,9 @@ function frame(t){
   const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,"rgba(30,48,66,.55)");gr.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=gr;c.fillRect(0,0,W,H);
   /* 雨：跟前景同一種雨絲 */
   for(const d of drops){
-    if(!reduce){d.y+=d.v*dt;d.x-=d.v*dt*.42;if(d.y>H+d.l){d.y=-d.l;d.x=Math.random()*(W+H*.42+20)}}
+    if(!reduce){d.y+=d.v*dt;d.x-=d.v*dt*.42;if(d.y>H/g+d.l){d.y=-d.l;d.x=Math.random()*(W/g+H/g*.42+20)}}
     const x=Math.round(d.x),y=Math.round(d.y);
-    for(let k=0;k<d.l;k++){const q=1-k/d.l;c.fillStyle="rgba(185,208,235,"+(d.a*(.25+.75*q*q)).toFixed(3)+")";c.fillRect(x+Math.round(k*.42),y-k,1,1)}
+    for(let k=0;k<d.l;k++){const q=1-k/d.l;c.fillStyle="rgba(185,208,235,"+(d.a*(.25+.75*q*q)).toFixed(3)+")";c.fillRect((x+Math.round(k*.42))*g,(y-k)*g,g,g)}
   }
   /* 進度條：20 格、每格 s 寬，外框兩層，下方刻度 */
   const s=Math.max(3,Math.floor((Math.min(100,W-20)-4)/20)),iw=20*s,bw=iw+4,bh=10,bx=Math.round((W-bw)/2),by=Math.round(H/2-bh/2);
@@ -363,7 +363,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.6.0</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.6.1</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
