@@ -381,7 +381,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.9.1</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.9.2</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
@@ -480,7 +480,7 @@ const TREE = {
     {label:"要我常常加班", me:"公司要我常常加班。", next:"B1",
      say:"加班要經過你同意，有時數上限，也一定要給加班費。"},
     {label:"彈性責任制改成固定工時", me:"合約寫一天 8 小時、一週 40 小時，公司之前說是責任制、沒有加班費，徵才也強調彈性工時。現在要改成固定上下班，加班費怎麼算都沒提。", next:"B4",
-     say:"合約寫一天 8 小時、一週 40 小時，就適用一般的工時規定，超過的時間算加班。"},
+     say:"一天 8 小時、一週 40 小時是勞基法給所有人的上限，除非符合責任制的條件，超過就算加班。你的合約也是這樣寫，表示沒有另外約定責任制。"},
     {label:"要我輪班、換班別", me:"公司要我輪班、換班別。", next:"B2",
      say:"輪班本身可以，但兩班之間要讓你有足夠的休息。"},
     {label:"要我假日來上班", me:"公司要我假日來上班。", next:"B3",
