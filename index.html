@@ -381,7 +381,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.10.1</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.10.2</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
@@ -1447,11 +1447,15 @@ const PLX={cellsY:12,cellsX:10,range:9,ease:.16,x:0,y:0,gx:0,gy:0,bx:null,by:nul
   }
   function listen(){if(PLX.on)return;PLX.on=true;addEventListener("deviceorientation",ori)}
   const DOE=window.DeviceOrientationEvent;
+  /* 一載入就開始聽：已經有權限的瀏覽器（Android、之前允許過的 iOS）馬上會動。
+     新版 Chromium（Chrome／Edge）也有 requestPermission，不能拿它來判斷是不是 iOS。 */
+  if(DOE)listen();
   if(DOE&&typeof DOE.requestPermission==="function"){
-    /* iOS：只能在點擊時要求權限，第一次點畫面（例如開場的選項）時順便問 */
-    const ask=()=>{DOE.requestPermission().then(s=>{if(s==="granted")listen()}).catch(()=>{})};
+    /* 權限已是允許的話不用點擊也會直接回 granted；還沒問過的（iOS）要等第一次點畫面再問 */
+    DOE.requestPermission().catch(()=>{});
+    const ask=()=>{DOE.requestPermission().catch(()=>{})};
     addEventListener("click",ask,{once:true,capture:true});
-  }else if(DOE)listen();
+  }
   window.__plx=(x,y)=>{PLX.gx=PLX.x=x;PLX.gy=PLX.y=y;apply()};   /* 測試用：__plx(左右, 上下)，各 -1～1 */
   requestAnimationFrame(tick);
 })();

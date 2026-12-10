@@ -9,6 +9,13 @@ Det. Vincent（文森特法顧）的版本紀錄。版號顯示在畫面右下�
 
 ---
 
+## v1.10.2 — 2026-12-10
+
+### 修正
+- 景深在 Android（Edge）要先點一下畫面才會動：新版 Chromium 也有 `DeviceOrientationEvent.requestPermission`，原本拿它判斷 iOS，結果 Android 也被當成要等點擊。改成一載入就開始聽陀螺儀，有權限的瀏覽器馬上會動；iOS 沒問過權限的，仍在第一次點畫面時詢問。
+
+---
+
 ## v1.10.1 — 2026-12-10
 
 ### 調整
