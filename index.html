@@ -381,7 +381,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.10.0</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.10.1</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
@@ -1399,35 +1399,51 @@ async function lightning(){
 }
 
 
-/* ================= 景深：手機陀螺儀／電腦滑鼠，圖層只上下移 =================
-   各層位移 = A × 權重 × (t+1)/2，t∈[-1,1]；一律往下（≥0），天空不動。
-   大樓圖上半部是透明天空，往下移不會露出切口；往上移底部會穿幫，所以不做。
-   A 以背景格計（一格 = K/2），位移對齊整數裝置像素，像素不糊。 */
-const PLX={cells:8,range:14,t:0,goal:0,base:null,on:false,
-  layers:[["far",.2],["midfar",.4],["mid",.6],["near",.8],["catBody",.8],["catEye",.8],["man",1]]};
+/* ================= 景深：手機陀螺儀／電腦滑鼠 =================
+   上下：各層位移 = cellsY × 權重 × (y+1)/2，y∈[-1,1]；一律往下（≥0），天空不動。
+         大樓圖上半部是透明天空，往下移不會露出切口；往上移底部會穿幫，所以不做。
+   左右：各層位移 = ±cellsX × 權重 × x，但背景層不超過場景框比螢幕寬出來的那一段
+         （每支手機不同），偵探不在框內，不受限制。
+   位移以背景格計（一格 = K/2），對齊整數裝置像素，像素不糊。 */
+const PLX={cellsY:12,cellsX:10,range:9,ease:.16,x:0,y:0,gx:0,gy:0,bx:null,by:null,on:false,spare:null,
+  layers:[["far",.2],["midfar",.4],["mid",.6],["near",.8],["catBody",.8],["catEye",.8],["man",1,true]]};
 (function(){
   if(reduce)return;
-  const els=PLX.layers.map(([id,w])=>[$(id),w,-1]).filter(v=>v[0]);
+  const els=PLX.layers.map(([id,w,free])=>({e:$(id),w,free,px:null,py:null})).filter(v=>v.e);
   const fine=matchMedia("(pointer:fine)");
+  const clamp=v=>Math.max(-1,Math.min(1,v));
+  function measure(){PLX.spare=Math.max(0,($("box").offsetWidth-$("scene").clientWidth)/2)}
+  addEventListener("resize",()=>requestAnimationFrame(measure));
   function apply(){
-    const dpr=window.devicePixelRatio||1,A=PLX.cells*K/2,f=(PLX.t+1)/2;
-    els.forEach(v=>{const px=Math.round(A*v[1]*f*dpr)/dpr;if(px!==v[2]){v[2]=px;v[0].style.translate="0 "+px+"px"}});
+    if(PLX.spare===null)measure();
+    const dpr=window.devicePixelRatio||1,cell=K/2,f=(PLX.y+1)/2;
+    const AX=PLX.cellsX*cell,AXbg=Math.min(AX,PLX.spare/.8);
+    els.forEach(v=>{
+      const snap=n=>Math.round(n*dpr)/dpr;
+      const px=snap(-(v.free?AX:AXbg)*v.w*PLX.x),py=snap(PLX.cellsY*cell*v.w*f);
+      if(px!==v.px||py!==v.py){v.px=px;v.py=py;v.e.style.translate=px+"px "+py+"px"}
+    });
   }
   function tick(){
-    PLX.t+=(PLX.goal-PLX.t)*.08;
-    if(Math.abs(PLX.goal-PLX.t)<.002)PLX.t=PLX.goal;
+    PLX.x+=(PLX.gx-PLX.x)*PLX.ease;PLX.y+=(PLX.gy-PLX.y)*PLX.ease;
+    if(Math.abs(PLX.gx-PLX.x)<.002)PLX.x=PLX.gx;
+    if(Math.abs(PLX.gy-PLX.y)<.002)PLX.y=PLX.gy;
     apply();requestAnimationFrame(tick);
   }
-  /* 電腦：滑鼠上下位置 */
-  addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&fine.matches)PLX.goal=Math.max(-1,Math.min(1,e.clientY/innerHeight*2-1))},{passive:true});
-  /* 手機：前後傾角（橫拿時改用左右傾角），基準角度慢慢跟上使用者拿手機的角度 */
+  /* 電腦：滑鼠位置 */
+  addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&fine.matches){PLX.gx=clamp(e.clientX/innerWidth*2-1);PLX.gy=clamp(e.clientY/innerHeight*2-1)}},{passive:true});
+  /* 手機：前後傾角管上下、左右傾角管左右（依螢幕方向換軸），基準角度慢慢跟上使用者拿手機的角度 */
   function ori(e){
-    if(e.beta==null)return;
+    if(e.beta==null||e.gamma==null)return;
     const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
-    const v=ang===90?-e.gamma:ang===-90||ang===270?e.gamma:ang===180?-e.beta:e.beta;
-    if(PLX.base===null)PLX.base=v;
-    PLX.base+=(v-PLX.base)*.006;   /* 約 3 秒回正 */
-    PLX.goal=Math.max(-1,Math.min(1,(v-PLX.base)/PLX.range));
+    let vx,vy;
+    if(ang===90){vx=e.beta;vy=-e.gamma}
+    else if(ang===-90||ang===270){vx=-e.beta;vy=e.gamma}
+    else if(ang===180){vx=-e.gamma;vy=-e.beta}
+    else{vx=e.gamma;vy=e.beta}
+    if(PLX.by===null){PLX.bx=vx;PLX.by=vy}
+    PLX.bx+=(vx-PLX.bx)*.006;PLX.by+=(vy-PLX.by)*.006;   /* 約 3 秒回正 */
+    PLX.gx=clamp((vx-PLX.bx)/PLX.range);PLX.gy=clamp((vy-PLX.by)/PLX.range);
   }
   function listen(){if(PLX.on)return;PLX.on=true;addEventListener("deviceorientation",ori)}
   const DOE=window.DeviceOrientationEvent;
@@ -1436,7 +1452,7 @@ const PLX={cells:8,range:14,t:0,goal:0,base:null,on:false,
     const ask=()=>{DOE.requestPermission().then(s=>{if(s==="granted")listen()}).catch(()=>{})};
     addEventListener("click",ask,{once:true,capture:true});
   }else if(DOE)listen();
-  window.__plx=t=>{PLX.goal=PLX.t=t;apply()};   /* 測試用 */
+  window.__plx=(x,y)=>{PLX.gx=PLX.x=x;PLX.gy=PLX.y=y;apply()};   /* 測試用：__plx(左右, 上下)，各 -1～1 */
   requestAnimationFrame(tick);
 })();
 
