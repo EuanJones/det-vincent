@@ -22,10 +22,10 @@ def sil(cols,thr=None):
     for i in range(1,n+1):
         if (lab==i).sum()<=3: m[lab==i]=True
     return m
-OUT=(0x14,0x0b,0x06)
-BANDS=[(0.00,(0xf2,0xdb,0xa8)),(0.09,(0xdc,0xae,0x68)),(0.30,(0xb0,0x78,0x34)),(0.50,(0x8a,0x56,0x24)),
-       (0.58,(0xa8,0x6e,0x2e)),(0.70,(0xcf,0x9a,0x56)),(0.86,(0x7a,0x4a,0x22))]
-HI=(0xfd,0xee,0xc4); LO=(0x4e,0x2a,0x12)
+OUT=(0x2a,0x14,0x08)
+BANDS=[(0.00,(0xff,0xf0,0xb4)),(0.10,(0xf6,0xd0,0x74)),(0.30,(0xe0,0xa2,0x42)),(0.50,(0xc4,0x7a,0x2c)),
+       (0.58,(0xe6,0xa8,0x52)),(0.74,(0xf4,0xc8,0x70)),(0.88,(0xd0,0x8a,0x38))]
+HI=(0xff,0xfb,0xd8); LO=(0x4e,0x2a,0x12)
 def lerp_idx(t):
     i=0
     for k,(s,_) in enumerate(BANDS):
@@ -51,7 +51,7 @@ def make(cols,orad,path):
         dn=not fill[y+1,x] if y<rows-1 else True
         rt=not fill[y,x+1] if x<cols-1 else True
         if (up or lf) and not (dn or rt): c=HI if k in(0,1,2) else tuple(min(255,int(v*1.25)) for v in c)
-        elif (dn or rt) and not (up or lf): c=tuple(int(v*.72) for v in c)
+        elif (dn or rt) and not (up or lf): c=tuple(int(v*.8) for v in c)
         img[y,x]=c+(255,)
     Image.fromarray(img).save(path)
     big=Image.fromarray(img).resize((cols*4,rows*4),Image.NEAREST)
