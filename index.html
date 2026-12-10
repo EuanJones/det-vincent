@@ -115,6 +115,8 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
 
 <style>
 .scene{position:fixed;left:0;right:0;top:0;bottom:0;overflow:hidden;background:#060a10}
+.scene .dim{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;transition:opacity .9s ease;pointer-events:none;z-index:50}
+.scene.dimmed .dim{opacity:.3}
 .scene.gap .box{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%);mask-image:linear-gradient(to bottom,transparent 0,#000 14%)}
 .box{position:absolute;left:50%;bottom:0;width:calc(var(--k)*var(--bw,384)*1px);height:calc(var(--k)*var(--bh,216)*1px);transform:translateX(-50%);overflow:hidden;isolation:isolate}
 .box>*{position:absolute;left:0;top:0;width:100%;height:100%}
@@ -363,7 +365,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.7.1</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.7.2</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
@@ -925,9 +927,12 @@ async function intro(node){
   });
   busy=false;
 }
+const sceneEl=document.getElementById("scene"),dimEl=document.createElement("div");dimEl.className="dim";sceneEl.appendChild(dimEl);
+/* 進到第二層起把城市背景壓暗 30%，讓對話更明顯；回首頁再亮起 */
+function dimScene(on){sceneEl.classList.toggle("dimmed",!!on)}
 async function goHome(){
   if(app.dataset.mode!=="play")return;
-  epoch++;busy=true;
+  epoch++;busy=true;dimScene(false);
   app.dataset.mode="intro";setLogo(false);
   introLine.innerHTML="";introOpts.innerHTML="";
   await wait(700);
@@ -945,7 +950,7 @@ async function startPlay(){
 }
 /* 問答：答案全文在左下對話，上方只有文森特的單句與選項 */
 async function ask(key){
-  const node=TREE[key];
+  const node=TREE[key];dimScene(key!=="root");
   node.opts.forEach((o,i)=>{if(!o.k)o.k="ABCDEFGHIJKLMN"[i]});
   scroll.innerHTML="";
   await type(q,node.q);
