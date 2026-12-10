@@ -381,7 +381,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.9.2</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.10.0</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
@@ -1398,6 +1398,47 @@ async function lightning(){
   setTimeout(lightning,5500+Math.random()*9500);
 }
 
+
+/* ================= 景深：手機陀螺儀／電腦滑鼠，圖層只上下移 =================
+   各層位移 = A × 權重 × (t+1)/2，t∈[-1,1]；一律往下（≥0），天空不動。
+   大樓圖上半部是透明天空，往下移不會露出切口；往上移底部會穿幫，所以不做。
+   A 以背景格計（一格 = K/2），位移對齊整數裝置像素，像素不糊。 */
+const PLX={cells:8,range:14,t:0,goal:0,base:null,on:false,
+  layers:[["far",.2],["midfar",.4],["mid",.6],["near",.8],["catBody",.8],["catEye",.8],["man",1]]};
+(function(){
+  if(reduce)return;
+  const els=PLX.layers.map(([id,w])=>[$(id),w,-1]).filter(v=>v[0]);
+  const fine=matchMedia("(pointer:fine)");
+  function apply(){
+    const dpr=window.devicePixelRatio||1,A=PLX.cells*K/2,f=(PLX.t+1)/2;
+    els.forEach(v=>{const px=Math.round(A*v[1]*f*dpr)/dpr;if(px!==v[2]){v[2]=px;v[0].style.translate="0 "+px+"px"}});
+  }
+  function tick(){
+    PLX.t+=(PLX.goal-PLX.t)*.08;
+    if(Math.abs(PLX.goal-PLX.t)<.002)PLX.t=PLX.goal;
+    apply();requestAnimationFrame(tick);
+  }
+  /* 電腦：滑鼠上下位置 */
+  addEventListener("pointermove",e=>{if(e.pointerType==="mouse"&&fine.matches)PLX.goal=Math.max(-1,Math.min(1,e.clientY/innerHeight*2-1))},{passive:true});
+  /* 手機：前後傾角（橫拿時改用左右傾角），基準角度慢慢跟上使用者拿手機的角度 */
+  function ori(e){
+    if(e.beta==null)return;
+    const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+    const v=ang===90?-e.gamma:ang===-90||ang===270?e.gamma:ang===180?-e.beta:e.beta;
+    if(PLX.base===null)PLX.base=v;
+    PLX.base+=(v-PLX.base)*.006;   /* 約 3 秒回正 */
+    PLX.goal=Math.max(-1,Math.min(1,(v-PLX.base)/PLX.range));
+  }
+  function listen(){if(PLX.on)return;PLX.on=true;addEventListener("deviceorientation",ori)}
+  const DOE=window.DeviceOrientationEvent;
+  if(DOE&&typeof DOE.requestPermission==="function"){
+    /* iOS：只能在點擊時要求權限，第一次點畫面（例如開場的選項）時順便問 */
+    const ask=()=>{DOE.requestPermission().then(s=>{if(s==="granted")listen()}).catch(()=>{})};
+    addEventListener("click",ask,{once:true,capture:true});
+  }else if(DOE)listen();
+  window.__plx=t=>{PLX.goal=PLX.t=t;apply()};   /* 測試用 */
+  requestAnimationFrame(tick);
+})();
 
 /* ================= 啟動 ================= */
 fit();addEventListener("resize",fit);
