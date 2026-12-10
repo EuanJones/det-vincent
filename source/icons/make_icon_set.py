@@ -1,3 +1,4 @@
+# 介面 icon：結論（可以／不可以／視情況）、依據標籤（法條／函釋／案例／提醒）、複製按鈕。8×8 格，outline() 自動補外框。
 import json
 def outline(rows):
     g=[list(r) for r in rows];H=len(g);W=len(g[0])
