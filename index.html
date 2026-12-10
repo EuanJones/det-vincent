@@ -261,7 +261,7 @@ button{font:inherit;color:inherit}
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.2.1</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.3.0</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
@@ -280,7 +280,7 @@ button{font:inherit;color:inherit}
 <script>
 /* ================= 問答內容：依勞基法條文、勞動部解釋與法院見解 ================= */
 const ROOT = "說吧，公司想要你做什麼？";
-const BACK = {k:"R", label:"回到最初的問題", me:null, next:"root"};
+const BACK = {k:"R", label:"聊聊別的吧…", me:null, next:"root"};
 const cL="法條", cF="函釋", cZ="案例", cT="提醒";
 const TREE = {
   root:{ q:ROOT, opts:[
@@ -827,7 +827,9 @@ async function ask(key){
   scroll.innerHTML="";
   await type(q,node.q);
   const rest=node.opts.filter(o=>o.more),main=node.opts.filter(o=>!o.more);
-  const list=rest.length?main.concat([{k:"…",label:"還有別的…",expand:true}]):node.opts;
+  let list=rest.length?main.concat([{k:"…",label:"還有別的…",expand:true}]):node.opts.slice();
+  /* 第一層以外，每一層底部都可以直接回到最上層 */
+  if(key!=="root"&&!node.opts.includes(BACK))list=list.concat([BACK]);
   const wrap=mkOpts(scroll,list,(o,b)=>{
     if(!o.expand)return choose(o);
     if(busy)return;
