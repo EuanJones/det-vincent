@@ -365,7 +365,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.7.2</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.7.3</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
@@ -943,14 +943,14 @@ $("logo").addEventListener("click",goHome);
 $("logo").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();goHome()}});
 async function startPlay(){
   busy=true;introOpts.innerHTML="";
-  app.dataset.mode="play";setLogo(true);
+  app.dataset.mode="play";setLogo(true);dimScene(true);
   log.innerHTML="";anchor=null;HIST.length=0;
   await wait(900);logMe("他們要我…");await wait(1200);
   ask("root");
 }
 /* 問答：答案全文在左下對話，上方只有文森特的單句與選項 */
 async function ask(key){
-  const node=TREE[key];dimScene(key!=="root");
+  const node=TREE[key];
   node.opts.forEach((o,i)=>{if(!o.k)o.k="ABCDEFGHIJKLMN"[i]});
   scroll.innerHTML="";
   await type(q,node.q);
