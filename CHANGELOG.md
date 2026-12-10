@@ -9,6 +9,15 @@ Det. Vincent（文森特法顧）的版本紀錄。版號顯示在畫面右下�
 
 ---
 
+## v1.9.1 — 2026-12-10
+
+### 新增
+- 轉貼預覽用的 head 資訊：title、description、Open Graph（LINE／FB／Discord）與 X 大圖卡片。
+- 預覽圖 assets/og-image.png（1200×630）：開場畫面截圖，拿掉按鈕與右下角，logo 和開場台詞移到偵探左邊的空間置中（截圖時注入的位移在 source/scripts/og_shot.js）。
+- favicon：直接取 detective.png 的頭部（帽子、側臉、菸頭火光，人物原生像素 40×40 格），放在 4 階色帶的雨夜藍底上，人物稍微提亮以免小尺寸太暗。檔案有 assets/favicon.svg、favicon.ico（16/32/48）、favicon-32.png、apple-touch-icon.png（180），產生腳本在 source/icons/make_favicon.py。
+
+---
+
 ## v1.9.0 — 2026-12-10
 
 ### 新增
