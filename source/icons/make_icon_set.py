@@ -17,6 +17,7 @@ I['maybe']=(["...FF...","..FFFS..","..FOOS..",".FFOOFS.",".FFFFFS.","FFFOOFFS","
 I['law']=(["........",".FFFFFS.",".FPPPFS.",".FFFFFS.",".FFFFFS.",".FFFFFS.",".WWWWWW.","........"],dict(O="#140b05",F="#8e5e3c",S="#5a3a24",P="#e6c98e",W="#e8dcc4"))
 I['letter']=(["........",".WWWWO..",".WLLWDO.",".WWWWWS.",".WLLLWS.",".WWWWWS.",".WLLWWS.","........"],dict(O="#140f09",W="#e8dcc4",D="#b8a27a",S="#a8916c",L="#7a6a52"))
 I['case']=([".F......","FFF.....",".FFS....","..SSH...",".....H..","......H.","BBBBS...","........"],dict(O="#120a05",F="#9a6842",S="#5a3a24",H="#d9b98a",B="#6e4a30"))
+I['ask']=(["..FFFF..",".FFSSFF.",".FS..FS.",".....FS.","....FS..","...FS...","........","...FS..."],dict(O="#1a1006",F="#e2be72",S="#9c7a38"))
 I['copy']=(["..OOOOOO","..ODDDSO","OOOOODSO","OWWSODSO","OWLSODSO","OWWSOOOO","OSSSO...","OOOOO..."],dict(O="#140f09",W="#e8dcc4",D="#a8916c",S="#8a7656",L="#7a6a52"))
 def svg(rows,pal):
     r="".join(f"<rect x='{x}' y='{y}' width='1' height='1' fill='{pal[c]}'/>" for y,row in enumerate(rows) for x,c in enumerate(row) if c!='.')

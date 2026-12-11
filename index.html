@@ -333,6 +333,17 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
 .rec .vv.ok{color:#9dbb8f}.rec .vv.no{color:#e08a7c}.rec .vv.maybe{color:#dcb86e}
 .rec .empty{color:#9a8f80}
 .note{font-size:12px;color:var(--dim2);text-align:center;letter-spacing:.06em}
+/* ---------- 右上角：我還是不明白…（進入問答後才出現，點了先確認再開 Google 表單） ---------- */
+.ask{position:absolute;z-index:9;top:22px;right:32px;display:flex;align-items:center;gap:calc(var(--k)*2px);padding:6px 10px;background:none;border:0;font:400 calc(var(--fs)*.75)/1.2 var(--serif);letter-spacing:.08em;color:var(--ink2);text-shadow:0 1px 2px #000,0 0 6px #000,0 0 14px rgba(0,0,0,.9);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .6s .9s,color .2s}
+.app[data-mode=play] .ask{opacity:1;pointer-events:auto}
+.ask i{flex:none;width:calc(var(--k)*4px);height:calc(var(--k)*4px);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect x='1' y='0' width='1' height='1' fill='%231a1006'/%3E%3Crect x='2' y='0' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='3' y='0' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='4' y='0' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='5' y='0' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%231a1006'/%3E%3Crect x='0' y='1' width='1' height='1' fill='%231a1006'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='3' y='1' width='1' height='1' fill='%239c7a38'/%3E%3Crect x='4' y='1' width='1' height='1' fill='%239c7a38'/%3E%3Crect x='5' y='1' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='6' y='1' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='7' y='1' width='1' height='1' fill='%231a1006'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%231a1006'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%239c7a38'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%231a1006'/%3E%3Crect x='4' y='2' width='1' height='1' fill='%231a1006'/%3E%3Crect x='5' y='2' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='6' y='2' width='1' height='1' fill='%239c7a38'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%231a1006'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%231a1006'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%231a1006'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%231a1006'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%239c7a38'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%231a1006'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%231a1006'/%3E%3Crect x='4' y='4' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%239c7a38'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%231a1006'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%231a1006'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%239c7a38'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%231a1006'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%231a1006'/%3E%3Crect x='4' y='6' width='1' height='1' fill='%231a1006'/%3E%3Crect x='2' y='7' width='1' height='1' fill='%231a1006'/%3E%3Crect x='3' y='7' width='1' height='1' fill='%23e2be72'/%3E%3Crect x='4' y='7' width='1' height='1' fill='%239c7a38'/%3E%3Crect x='5' y='7' width='1' height='1' fill='%231a1006'/%3E%3C/svg%3E") no-repeat 0 0/100% 100%;image-rendering:pixelated}
+.ask:hover,.ask:focus-visible{color:#f2e6d2;outline:none}
+.ask:hover i,.ask:focus-visible i{filter:brightness(1.15)}
+.dlg .sm{font-size:13px;line-height:1.6;color:var(--dim2)}
+.dlg .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+.dlg .acts .x{margin:0;text-decoration:none;display:inline-block}
+.dlg .acts .x.no{border-left-color:transparent;color:var(--ink2);background:none}
+.dlg .acts .x.no:hover,.dlg .acts .x.no:focus-visible{background:var(--row);color:var(--ink)}
 /* ---------- detective ---------- */
 .man{position:absolute;z-index:3;right:4%;bottom:0;width:calc(var(--k)*68px);height:calc(var(--k)*136px)}
 .man canvas{position:absolute;left:0;top:0;display:block;width:100%;height:100%;image-rendering:pixelated}
@@ -347,6 +358,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
 @media (max-aspect-ratio:1/1){
   :root{--fs:16px}
   .app[data-mode=play] .logo{top:12px;left:14px}
+  .ask{top:10px;right:8px;font-size:13px}
   .sel{left:3%;right:3%;top:calc(12px + var(--k)*20px + 14px);height:calc(36% - 72px)}
   .log{left:3%;right:auto;width:68%;bottom:calc(2.2% + 44px);height:auto;top:38%;padding:14px 12px 20px 0}
   .lg .cite{font-size:13px}
@@ -377,12 +389,19 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
   </section>
   <div class="man" id="man"><canvas id="smokeC" width="68" height="136"></canvas><canvas class="px" id="wispC" width="68" height="136"></canvas><canvas class="px" id="manC" width="68" height="136"></canvas><canvas class="px" id="splashC" width="68" height="136"></canvas><i class="ember"></i></div>
   <canvas id="rainFront"></canvas>
+<button class="ask" id="ask" type="button" aria-haspopup="dialog"><i></i>我還是不明白…</button>
 <button class="cp" id="cp" type="button" aria-label="檢視並複製對話" title="檢視並複製對話"><i></i></button>
   <aside class="log pxs" id="log" role="log" aria-live="polite" aria-label="對答過程"></aside>
 </main>
 
-<div class="foot"><span class="ver" id="ver">v1.10.2</span><button class="disc" id="disc" type="button">免責聲明</button></div>
+<div class="foot"><span class="ver" id="ver">v1.11.0</span><button class="disc" id="disc" type="button">免責聲明</button></div>
 <div class="rec" id="rec" role="dialog" aria-modal="true" aria-label="對話紀錄"><div class="bar"><h2>對話紀錄</h2><button id="recCopy" type="button">複製全部</button><button class="cl" id="recX" type="button" aria-label="關閉">✕</button></div><div class="body" id="recBody"></div></div>
+<div class="dlg" id="askDlg" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="box2">
+<h2 id="askT">換個地方說</h2>
+<p>這裡沒問到你的事？我帶你去一個安全的地方，慢慢說給我聽。</p>
+<p class="sm">會在新分頁開啟 Google 表單。不用登入，也不會記下你的 Email；公司和人名都別寫。</p>
+<div class="acts"><button class="x no" id="askNo" type="button">還是算了</button><a class="x" id="askGo" href="https://docs.google.com/forms/d/e/1FAIpQLSfZVQC96E3YDkNke_vi43QCwHigPxlDpHNmxrtGm5Q1NcT0LA/viewform" target="_blank" rel="noopener noreferrer">好</a></div>
+</div></div>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="box2">
 <h2 id="dlgT">免責聲明</h2>
 <p>「Det. Vincent」是以勞動基準法為主題的互動問答，提供一般性的法律資訊，目的在協助你初步了解自己的權益。</p>
@@ -392,7 +411,7 @@ window.PRE={add,done:donePromise,seal(){sealed=true;if(!total)done=total=1}};
 <li>每個案件的事實、證據與契約約定不同，「可以／不可以／視情況」只是一般情形下的判斷，不保證與你的個案結果相同。</li>
 <li>所引用的判決為公開裁判，結果因個案而異，不代表你的案件會得到相同結論。</li>
 <li>使用本頁內容所生之任何決定與後果，由使用者自行負責，製作者不負任何責任。</li>
-<li>文森特是虛構角色。本頁不蒐集、不儲存你的任何輸入。</li>
+<li>文森特是虛構角色。本頁不蒐集、不儲存你的任何輸入。右上角「我還是不明白…」會開啟另外的 Google 表單，你在那裡填的內容由 Google 保存，不會記錄 Email。</li>
 </ol>
 <p>遇到實際爭議，建議向勞工局（處）申訴或申請勞資爭議調解，撥打勞工諮詢申訴專線 1955，或洽法律扶助基金會、律師。</p>
 <button class="x" id="dlgX" type="button">關閉</button>
@@ -1480,6 +1499,12 @@ busy=true;
     if(h.startsWith("#demo")){await wait(2500);const p=h.slice(5).split("");let k="root";for(const c of p){const o=TREE[k].opts["ABCDEFGHIJKLMN".indexOf(c)];if(!o)break;busy=false;await choose(o);k=o.next;await wait(300)}}
   }else{await wait(350);intro(INTRO)}
 })();
+
+(function(){const d=document.getElementById("askDlg"),b=document.getElementById("ask"),no=document.getElementById("askNo"),go=document.getElementById("askGo");
+const open=()=>{d.classList.add("on");go.focus()},close=()=>{d.classList.remove("on");b.focus()};
+b.addEventListener("click",open);no.addEventListener("click",close);go.addEventListener("click",()=>setTimeout(close,0));
+d.addEventListener("click",e=>{if(e.target===d)close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&d.classList.contains("on"))close()});})();
 
 (function(){const d=document.getElementById("dlg"),b=document.getElementById("disc"),x=document.getElementById("dlgX");
 const open=()=>{d.classList.add("on");x.focus()},close=()=>{d.classList.remove("on");b.focus()};
